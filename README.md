@@ -48,7 +48,38 @@ Lần chạy Maven Wrapper đầu tiên cần Internet để tải Maven 3.9.11.
 - Khởi động lại Windows để kích hoạt Virtual Machine Platform và Windows Subsystem for Linux đã được Docker bật.
 - Mở Docker Desktop và kiểm tra Docker Engine bằng docker info sau khi khởi động lại.
 
-## Nguồn công cụ
+## Bài thực hành buổi 4 — Java căn bản
+
+Mã nguồn ở `backend/src/main/java/vn/maintenance/`.
+
+- `Asset.java` lưu mã, tên thiết bị và ngày hết hạn bảo hành. Hàm `checkWarranty(receivedDate)` nhận ngày nhận phiếu để xác định tình trạng bảo hành.
+- `WarrantyStatus.java` gồm ACTIVE (còn hạn), EXPIRED (hết hạn), UNKNOWN (chưa có thông tin).
+- `TicketStatus.java` đề xuất các trạng thái NEW (mới), IN_PROGRESS (đang thực hiện), UNDER_WARRANTY (đang bảo hành), PENDING_CONFIRMATION (chờ xác nhận), CLOSED (đã đóng), dựa trên quy trình buổi 2.
+- `Session4Demo.java` dùng List, LocalDate và record để lưu ví dụ cùng kết quả kỳ vọng. Chương trình báo lỗi nếu kết quả khác kỳ vọng.
+
+Quy tắc của bài tập dùng ngày hết hạn. Ngày nhận phiếu bằng ngày hết hạn vẫn còn bảo hành. Thiếu ngày hết hạn trả UNKNOWN. Thiếu ngày nhận phiếu gây lỗi với thông báo rõ ràng. Ngày nhận phiếu được truyền vào, giúp kiểm tra phiếu cũ.
+
+| Thiết bị | Ngày nhận phiếu | Ngày hết hạn | Kỳ vọng |
+| --- | --- | --- | --- |
+| PC-001 | 2026-12-08 | 2026-12-09 | ACTIVE |
+| PC-002 | 2026-12-08 | 2026-12-07 | EXPIRED |
+| PC-003 | 2026-12-08 | 2026-12-08 | ACTIVE |
+| PC-004 | 2026-12-08 | Thiếu | UNKNOWN |
+| PC-005 | 2025-12-30 | 2025-12-31 | ACTIVE |
+
+Hai ví dụ bổ sung kiểm tra ngày nhận phiếu bị thiếu, với thiết bị có và thiếu ngày hết hạn. Tổng cộng có 7 lần kiểm tra.
+
+Mở terminal tại thư mục gốc và chạy từng lệnh. Chỉ chạy lệnh Java sau khi Maven báo BUILD SUCCESS.
+
+```powershell
+cd backend
+.\mvnw.cmd compile
+java -cp target/classes vn.maintenance.Session4Demo
+```
+
+Kết quả cuối mong đợi là `PASS: 7/7 warranty checks.` Trong VS Code, mở thư mục backend và chạy hàm main trong Session4Demo.java sau khi cài Extension Pack for Java.
+
+## Tài liệu công cụ
 
 - Maven Wrapper https://maven.apache.org/tools/wrapper/
 - JDK https://adoptium.net/installation
