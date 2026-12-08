@@ -15,16 +15,18 @@ Kiểm tra ngày 08/12/2026.
 | Git | 2.52.0.windows.1 | Lệnh kiểm tra chạy thành công |
 | Node.js | 24.12.0 | Lệnh kiểm tra chạy thành công |
 | npm | 11.6.2 | Lệnh kiểm tra chạy thành công |
-| JDK | Chọn JDK 21 | Chưa cài thành công. Java hiện trỏ tới Oracle Java cũ và bị treo |
-| Maven | Chọn 3.9.11 | Wrapper đã cấu hình, chưa chạy được do thiếu JDK hoạt động |
+| JDK | Microsoft OpenJDK 21.0.13.1 | java và javac chạy thành công, đã cấu hình JAVA_HOME và PATH |
+| Maven | 3.9.11 | Maven Wrapper chạy thành công, validate trả BUILD SUCCESS |
 | Maven Wrapper | 3.3.4, only-script | Đã tải script chính thức từ Maven Central |
-| Docker Desktop / Compose | Chưa xác định bản cài thực tế | Chưa cài thành công, lệnh docker chưa được nhận diện |
+| Docker Desktop | 4.102.0 | Đã cài thành công |
+| Docker CLI / Compose | 29.10.1 / 5.8.1 | Các lệnh kiểm tra phiên bản chạy thành công |
+| WSL | 3.0.5.0 | Đã cài thành công, wsl --version trả kết quả |
 
-JDK 21 và Maven 3.9.11 là bộ phiên bản dự kiến cho backend. Khả năng chạy thực tế còn cần kiểm tra sau khi cài JDK. Phiên bản framework frontend và backend sẽ được chốt khi khởi tạo ứng dụng.
+JDK 21 và Maven 3.9.11 đã chạy được cùng nhau qua Maven Wrapper. Phiên bản framework frontend và backend sẽ được chốt khi khởi tạo ứng dụng.
 
 ## Kiểm tra môi trường
 
-Mở PowerShell mới sau khi cài công cụ và cấu hình JAVA_HOME trỏ tới JDK 21.
+Mở PowerShell mới sau khi cài công cụ. JAVA_HOME đã trỏ tới JDK 21.
 
 ```powershell
 git --version
@@ -43,10 +45,8 @@ Lần chạy Maven Wrapper đầu tiên cần Internet để tải Maven 3.9.11.
 
 ## Công việc còn lại của buổi 3
 
-- Hoàn tất cài JDK 21. Đã thử tải Temurin và Microsoft OpenJDK, kết nối tải bị ngắt hoặc treo.
-- Hoàn tất cài Docker Desktop. Winget đã nhận diện gói nhưng chưa hoàn tất tải.
-- Kiểm tra Java, Maven Wrapper, Docker Compose và Docker Engine bằng các lệnh trên.
-- Ghi phiên bản cài thực tế và kết quả kiểm tra vào README.
+- Khởi động lại Windows để kích hoạt Virtual Machine Platform và Windows Subsystem for Linux đã được Docker bật.
+- Mở Docker Desktop và kiểm tra Docker Engine bằng docker info sau khi khởi động lại.
 
 ## Nguồn công cụ
 
