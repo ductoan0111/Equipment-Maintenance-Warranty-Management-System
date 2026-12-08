@@ -79,7 +79,13 @@ java -cp target/classes vn.maintenance.Session4Demo
 
 Kết quả cuối mong đợi là `PASS: 7/7 warranty checks.` Trong VS Code, mở thư mục backend và chạy hàm main trong Session4Demo.java sau khi cài Extension Pack for Java.
 
-## Tài liệu công cụ
+## Bài thực hành buổi 5 — Vue và TypeScript
+
+Frontend được khởi tạo bằng create-vue, bật TypeScript. Trang danh sách máy dùng ref, props, v-for, v-model và computed để tìm mã, lọc phòng và trạng thái. Bộ dữ liệu mẫu có 6 máy. Gõ PC-012 với các bộ lọc mặc định sẽ chỉ còn máy PC-012.
+
+Tại thư mục frontend, chạy `npm.cmd install` rồi `npm.cmd run dev` để mở giao diện. Chạy `npm.cmd run type-check` và `npm.cmd run build` để kiểm tra kiểu và tạo bản build. Xem frontend/README.md để đối chiếu các tình huống kiểm tra.
+
+## Nguồn tham khảo công cụ
 
 - Maven Wrapper https://maven.apache.org/tools/wrapper/
 - JDK https://adoptium.net/installation
