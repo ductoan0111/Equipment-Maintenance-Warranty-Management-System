@@ -157,9 +157,70 @@ Chạy kiểm tra bằng PowerShell tại thư mục gốc, khi PostgreSQL đang
 Script tạo schema tạm trong một giao dịch, chạy kiểm tra rồi ROLLBACK. Không sửa các bảng hay dữ liệu `practice` của buổi 6.
 Kết quả mong đợi: `PASS: relationship traversal...valid closure` và `ROLLBACK`.
 
+## Bài thực hành buổi 8 — Spring Boot và Flyway
+
+Backend được cấu hình từ Spring Initializr với Spring Boot 4.2.0, Java 21,
+Spring Web MVC, Validation, Data JPA, PostgreSQL và Flyway. Giữ nguyên bài Java buổi 4.
+
+### Chạy backend
+
+Mở Docker Desktop rồi chạy tại thư mục gốc:
+
+```powershell
+docker compose up -d --wait
+.\backend\Start-Dev.ps1
+```
+
+Script đọc mật khẩu từ `.env` ở thư mục gốc và bật profile `dev`.
+Nếu PowerShell báo `running scripts is disabled`, chỉ cho phép script trong phiên Terminal hiện tại rồi chạy lại:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\backend\Start-Dev.ps1
+```
+
+Thiết lập này hết hiệu lực khi đóng Terminal, không thay đổi chính sách lâu dài của máy.
+Khi thấy `Started EquipmentMaintenanceApplication`, backend đã chạy ở `http://127.0.0.1:8080`.
+Buổi này chưa có endpoint danh sách thiết bị: truy cập `/` hoặc `/api/assets` trả 404 là bình thường.
+API đọc thiết bị sẽ được viết ở buổi 9. Nhấn Ctrl+C trong terminal để dừng backend.
+
+### Migration và dữ liệu
+
+- `backend/src/main/resources/db/migration/V1__create_users_rooms_assets.sql`: tạo users trước rooms (do manager_id), sau đó assets và chỉ mục.
+- `backend/src/main/resources/db/dev/V2__seed_dev.sql`: tạo 1 ADMIN mẫu, 4 phòng, 6 máy gồm PC-012 ở LAB-A. Chỉ được tìm thấy khi bật profile dev.
+- Các bảng nằm trong schema `maintenance` của database `maintenance_dev`. Schema `practice` buổi 6 giữ nguyên.
+- Flyway lưu phiên bản/checksum trong `maintenance.flyway_schema_history`; không sửa migration đã áp dụng. Thay đổi cấu trúc tiếp theo dùng migration phiên bản mới.
+- Hibernate dùng `ddl-auto=validate`, không tạo/xóa bảng thay Flyway. Buổi 8 chưa có JPA entity; việc đối chiếu entity sẽ thực hiện ở buổi 9.
+- Không bật dev trên database triển khai thật. Dùng database riêng cho mỗi môi trường; không đổi một database đã seed dev thành production.
+- JVM dùng UTC trước khi mở JDBC để tránh lỗi tên múi giờ Asia/Saigon trên máy hiện tại. Khi làm giao diện sẽ chuyển thời gian hiển thị sang giờ Việt Nam.
+
+Để chạy từ IDE hoặc bằng `java -jar`, cấu hình biến môi trường `DB_PASSWORD`, tùy chọn `DB_URL`, `DB_USER`, `SERVER_PORT`; bật `SPRING_PROFILES_ACTIVE=dev` khi cần dữ liệu mẫu. Không đưa mật khẩu thật vào Git.
+
+Trong psql, kiểm tra dữ liệu ứng dụng:
+
+```sql
+SELECT version, description, success FROM maintenance.flyway_schema_history ORDER BY installed_rank;
+SELECT a.id, a.code, r.code AS room
+FROM maintenance.assets a JOIN maintenance.rooms r ON r.id = a.room_id
+WHERE a.code = 'PC-012';
+```
+
+Build và kiểm tra khởi động lại:
+
+```powershell
+cd backend
+.\mvnw.cmd package
+.\Test-Session8.ps1
+```
+
+Script chạy JAR hai lần ở cổng 18080, kiểm tra V1/V2, PC-012 và so sánh dữ liệu thiết bị trước/sau restart; sau kiểm tra tự dừng các tiến trình Java do script tạo. Log nằm trong `backend/target/session8-check` (không đưa lên Git).
+Đã kiểm tra ngày 09/12/2026: build thành công; lần đầu áp dụng V1/V2; lần hai không chạy lại migration; dữ liệu thiết bị không đổi. Frontend vẫn dùng dữ liệu mẫu của buổi 5.
+
 ## Nguồn tham khảo công cụ
 
 - Maven Wrapper https://maven.apache.org/tools/wrapper/
 - JDK https://adoptium.net/installation
 - Docker Desktop https://docs.docker.com/desktop/setup/install/windows-install/
 - PostgreSQL Docker image và quy tắc khởi tạo dữ liệu https://hub.docker.com/_/postgres
+- Spring Initializr https://start.spring.io/
+- Spring Boot và khởi tạo database https://docs.spring.io/spring-boot/how-to/data-initialization.html
