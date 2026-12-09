@@ -43,10 +43,9 @@ cd backend
 
 Lần chạy Maven Wrapper đầu tiên cần Internet để tải Maven 3.9.11.
 
-## Công việc còn lại của buổi 3
+## Kiểm tra Docker sau buổi 3
 
-- Khởi động lại Windows để kích hoạt Virtual Machine Platform và Windows Subsystem for Linux đã được Docker bật.
-- Mở Docker Desktop và kiểm tra Docker Engine bằng docker info sau khi khởi động lại.
+Ngày 08/12/2026 đã chạy container `hello-world` thành công. Mỗi lần thực hành cơ sở dữ liệu, mở Docker Desktop và chờ Engine running trước khi chạy Docker Compose.
 
 ## Bài thực hành buổi 4 — Java căn bản
 
@@ -85,8 +84,66 @@ Frontend được khởi tạo bằng create-vue, bật TypeScript. Trang danh s
 
 Tại thư mục frontend, chạy `npm.cmd install` rồi `npm.cmd run dev` để mở giao diện. Chạy `npm.cmd run type-check` và `npm.cmd run build` để kiểm tra kiểu và tạo bản build. Xem frontend/README.md để đối chiếu các tình huống kiểm tra.
 
+## Bài thực hành buổi 6 — PostgreSQL và SQL
+
+PostgreSQL 17 chạy bằng `compose.yaml`, database `maintenance_dev`, tài khoản `maintenance`.
+Dữ liệu bài tập nằm trong schema `practice`, tách khỏi các bảng ứng dụng sẽ thiết kế ở buổi 7–8.
+Named volume `postgres_data` giữ dữ liệu. Cổng chỉ mở trên máy này (`127.0.0.1:5432`).
+
+### Khởi động
+
+Mở Docker Desktop, chờ Engine running. Mở Terminal tại thư mục gốc dự án.
+Máy hiện tại đã có `.env`. Khi tải dự án sang máy khác, sao chép `.env.example` thành `.env`
+và thay `POSTGRES_PASSWORD` bằng mật khẩu riêng trước khi chạy. `.env` không được đưa lên Git.
+
+```powershell
+docker compose up -d --wait
+docker compose ps
+docker compose exec postgres psql -U maintenance -d maintenance_dev
+```
+
+Sau khi hiện `maintenance_dev=#`, nhập SQL, kết thúc mỗi câu bằng dấu `;`:
+
+```sql
+SELECT * FROM practice.assets ORDER BY code;
+```
+
+Gõ `\q` để thoát psql. Dùng lệnh sau để chạy toàn bộ bài tập SELECT, WHERE, JOIN, GROUP BY, HAVING:
+
+```powershell
+docker compose exec -T postgres psql -U maintenance -d maintenance_dev -v ON_ERROR_STOP=1 -f /exercises/session6.sql
+docker compose exec -T postgres psql -U maintenance -d maintenance_dev -v ON_ERROR_STOP=1 -f /exercises/verify-session6.sql
+```
+
+Kết quả ban đầu: 6 thiết bị, PC-012 ở LAB-A. Số thiết bị LAB-A/B/C/D lần lượt 3/2/1/0.
+Dùng `LEFT JOIN` và `COUNT(a.id)` để phòng trống vẫn có số lượng 0; `COUNT(*)` sẽ đếm cả dòng phòng trống.
+ACTIVE = hoạt động, REPORTED = báo hỏng, MAINTENANCE = đang bảo trì.
+
+### Kiểm tra dữ liệu sau khi khởi động lại
+
+```powershell
+docker compose restart postgres
+docker compose up -d --wait
+docker compose exec -T postgres psql -U maintenance -d maintenance_dev -v ON_ERROR_STOP=1 -f /exercises/verify-session6.sql
+```
+
+Kết quả kiểm tra phải vẫn PASS. Khi xong, chạy `docker compose stop` để dừng và giữ dữ liệu.
+
+Đã kiểm tra thực tế ngày 09/12/2026: container Healthy, các truy vấn trả đúng 6 thiết bị
+và số lượng phòng 3/2/1/0. Sau restart, bộ kiểm tra vẫn PASS; một bản ghi thử được thêm
+sau khởi tạo cũng còn nguyên (bảng kiểm tra tạm đã được dọn).
+
+`docker compose down` cũng giữ named volume; **không thêm `-v` nếu muốn giữ dữ liệu**.
+Script `database/init/01-session6.sql` chỉ tự chạy khi volume chưa có database.
+Thay đổi file init không tự cập nhật database đã có. Buổi 8 sẽ dùng migration.
+Frontend hiện vẫn dùng dữ liệu mẫu; kết nối Vue → API → database thuộc buổi 10.
+
+Nếu cổng 5432 bận, đổi `POSTGRES_PORT` trong `.env` sang 5433 rồi chạy lại `docker compose up -d --wait`.
+Nếu dùng pgAdmin/DBeaver: host `localhost`, port theo `.env`, database `maintenance_dev`, user `maintenance`, mật khẩu trong `.env`.
+
 ## Nguồn tham khảo công cụ
 
 - Maven Wrapper https://maven.apache.org/tools/wrapper/
 - JDK https://adoptium.net/installation
 - Docker Desktop https://docs.docker.com/desktop/setup/install/windows-install/
+- PostgreSQL Docker image và quy tắc khởi tạo dữ liệu https://hub.docker.com/_/postgres
