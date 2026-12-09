@@ -181,8 +181,8 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 Thiết lập này hết hiệu lực khi đóng Terminal, không thay đổi chính sách lâu dài của máy.
 Khi thấy `Started EquipmentMaintenanceApplication`, backend đã chạy ở `http://127.0.0.1:8080`.
-Buổi này chưa có endpoint danh sách thiết bị: truy cập `/` hoặc `/api/assets` trả 404 là bình thường.
-API đọc thiết bị sẽ được viết ở buổi 9. Nhấn Ctrl+C trong terminal để dừng backend.
+Ở mốc buổi 8 chưa có API danh sách; từ buổi 9, truy cập `/api/assets` để xem JSON.
+Trang `/` vẫn chưa có giao diện. Nhấn Ctrl+C trong terminal để dừng backend.
 
 ### Migration và dữ liệu
 
@@ -215,6 +215,66 @@ cd backend
 
 Script chạy JAR hai lần ở cổng 18080, kiểm tra V1/V2, PC-012 và so sánh dữ liệu thiết bị trước/sau restart; sau kiểm tra tự dừng các tiến trình Java do script tạo. Log nằm trong `backend/target/session8-check` (không đưa lên Git).
 Đã kiểm tra ngày 09/12/2026: build thành công; lần đầu áp dụng V1/V2; lần hai không chạy lại migration; dữ liệu thiết bị không đổi. Frontend vẫn dùng dữ liệu mẫu của buổi 5.
+
+## Bài thực hành buổi 9 — API đọc thiết bị
+
+`GET http://127.0.0.1:8080/api/assets` đọc dữ liệu thật từ schema `maintenance` và trả JSON:
+
+```json
+{
+  "items": [
+    {
+      "id": "30000000-0000-0000-0000-000000000012",
+      "code": "PC-012",
+      "name": "Máy tính Dell OptiPlex",
+      "roomCode": "LAB-A",
+      "roomName": "Phòng máy A",
+      "status": "REPORTED",
+      "warrantyEndDate": null
+    }
+  ]
+}
+```
+
+Ví dụ trên rút gọn một máy; dữ liệu dev ban đầu có 6 máy, sắp theo mã tăng dần.
+Nếu không có thiết bị, API trả HTTP 200 với `{"items":[]}`. Chưa phân trang/lọc phía server ở buổi này.
+Trạng thái dùng ACTIVE/REPORTED/MAINTENANCE; frontend sẽ ánh xạ nhãn tiếng Việt khi kết nối ở buổi 10.
+
+Mã nguồn trong `backend/src/main/java/vn/maintenance/asset/`:
+
+- `AssetEntity`, `RoomEntity`: ánh xạ bảng, kiểm tra cấu trúc bằng Hibernate validate khi khởi động.
+- `AssetRepository`: JOIN FETCH phòng trong cùng truy vấn, tránh truy vấn thêm cho từng máy.
+- `AssetService`: giao dịch chỉ đọc, chuyển entity thành DTO.
+- `AssetResponse`, `AssetListResponse`: định dạng dữ liệu trả về, không xuất trực tiếp entity.
+- `AssetController`: tiếp nhận GET /api/assets.
+
+Bài Java `vn.maintenance.Asset` của buổi 4 được giữ riêng, không phải JPA entity.
+
+Chạy `docker compose up -d --wait` và `.\backend\Start-Dev.ps1` tại thư mục gốc như buổi 8.
+Nếu backend cũ đang chạy, Ctrl+C rồi khởi động lại để nạp code buổi 9.
+Mở URL trên trong trình duyệt hoặc import `docs/postman/Session9.postman_collection.json` vào Postman:
+chọn Import → chọn file → mở request GET danh sách → Send. `baseUrl` mặc định là `http://127.0.0.1:8080`.
+Collection có kiểm tra HTTP 200, items là mảng và PC-012 ở LAB-A theo dữ liệu dev.
+
+Đối chiếu trong psql:
+
+```sql
+SELECT a.code, a.name, r.code AS room_code, r.name AS room_name
+FROM maintenance.assets a JOIN maintenance.rooms r ON r.id=a.room_id
+WHERE a.code='PC-012';
+```
+
+Kiểm tra tự động HTTP và SQL (chỉ đọc dữ liệu):
+
+```powershell
+cd backend
+.\mvnw.cmd package
+.\Test-Session9.ps1
+```
+
+Script tự chạy JAR mới ở cổng 18080, đối chiếu từng trường API với SQL, kiểm tra PC-012 và tự dừng tiến trình kiểm tra.
+Đáp ứng mẫu và log được lưu ở `backend/target/session9-check`, không đưa lên Git.
+Chưa kết nối frontend hoặc bổ sung đăng nhập ở buổi này; backend vẫn chỉ lắng nghe trên máy cục bộ.
 
 ## Nguồn tham khảo công cụ
 

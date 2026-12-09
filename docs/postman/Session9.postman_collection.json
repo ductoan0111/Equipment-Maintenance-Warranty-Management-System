@@ -1,0 +1,16 @@
+{
+  "info": {
+    "name": "Equipment Maintenance - Buoi 9",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{ "key": "baseUrl", "value": "http://127.0.0.1:8080" }],
+  "item": [{
+    "name": "GET danh sach thiet bi",
+    "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/api/assets" },
+    "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+      "pm.test('JSON items', () => pm.expect(pm.response.json().items).to.be.an('array'));",
+      "pm.test('PC-012 in LAB-A (dev seed)', () => { const item = pm.response.json().items.find(a => a.code === 'PC-012'); pm.expect(item).to.exist; pm.expect(item.roomCode).to.eql('LAB-A'); pm.expect(item.roomName).to.be.a('string').and.not.empty; });"
+    ] } }]
+  }]
+}
