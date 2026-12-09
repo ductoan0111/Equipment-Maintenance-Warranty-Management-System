@@ -141,6 +141,22 @@ Frontend hiện vẫn dùng dữ liệu mẫu; kết nối Vue → API → datab
 Nếu cổng 5432 bận, đổi `POSTGRES_PORT` trong `.env` sang 5433 rồi chạy lại `docker compose up -d --wait`.
 Nếu dùng pgAdmin/DBeaver: host `localhost`, port theo `.env`, database `maintenance_dev`, user `maintenance`, mật khẩu trong `.env`.
 
+## Bài thực hành buổi 7 — ERD và thiết kế bảng
+
+- [ERD, từ điển dữ liệu và quy tắc nghiệp vụ](docs/Thiet_ke_du_lieu_buoi_7.md).
+- `database/design/session7.sql`: thiết kế 4 bảng users, rooms, assets, tickets với UUID, UNIQUE, NOT NULL, CHECK và FK.
+- `database/design/verify-session7.sql`: kiểm tra quan hệ một phòng → nhiều máy → nhiều phiếu và các ràng buộc.
+
+Mở tài liệu ERD trên GitHub để xem sơ đồ Mermaid. Đây là bản thiết kế cho các buổi sau, chưa phải migration ứng dụng.
+Chạy kiểm tra bằng PowerShell tại thư mục gốc, khi PostgreSQL đang hoạt động:
+
+```powershell
+.\database\design\Test-Session7.ps1
+```
+
+Script tạo schema tạm trong một giao dịch, chạy kiểm tra rồi ROLLBACK. Không sửa các bảng hay dữ liệu `practice` của buổi 6.
+Kết quả mong đợi: `PASS: relationship traversal...valid closure` và `ROLLBACK`.
+
 ## Nguồn tham khảo công cụ
 
 - Maven Wrapper https://maven.apache.org/tools/wrapper/
