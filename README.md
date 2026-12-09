@@ -276,6 +276,39 @@ Script tự chạy JAR mới ở cổng 18080, đối chiếu từng trường A
 Đáp ứng mẫu và log được lưu ở `backend/target/session9-check`, không đưa lên Git.
 Chưa kết nối frontend hoặc bổ sung đăng nhập ở buổi này; backend vẫn chỉ lắng nghe trên máy cục bộ.
 
+## Bài thực hành buổi 10 — Kết nối Vue, API và PostgreSQL
+
+Frontend đã bỏ danh sách mẫu viết trong App.vue và dùng `fetch('/api/assets')`.
+Vite proxy `/api` tới backend `http://127.0.0.1:8080`; trạng thái và mã phòng từ DTO được ánh xạ sang giao diện.
+
+Terminal 1 tại thư mục gốc:
+
+```powershell
+docker compose up -d --wait
+.\backend\Start-Dev.ps1
+```
+
+Terminal 2:
+
+```powershell
+cd frontend
+npm.cmd run dev
+```
+
+Mở địa chỉ Local mà Vite in ra (thường http://localhost:5173). Giữ cả hai terminal chạy.
+Nếu PowerShell chặn script, áp dụng hướng dẫn Scope Process của buổi 8. Nếu Vite báo đã có tiến trình, dùng URL đang chạy hoặc Ctrl+C tại terminal cũ trước khi chạy lại.
+
+Trang có Đang tải, Chưa có thiết bị, lỗi kèm Thử lại và nút Tải lại. Bộ lọc không khớp có thông báo riêng.
+Để kiểm tra kết nối ba tầng, đổi tên máy trong `maintenance.assets` rồi tải lại trang, kiểm tra tên mới và khôi phục tên gốc.
+Không dùng schema `practice` khi đối chiếu API. Tắt backend rồi Tải lại để xem lỗi; bật lại backend và bấm Thử lại.
+Trong kiểm thử tự động có thể đặt biến môi trường `API_PROXY_TARGET` trước khi chạy Vite để trỏ tới backend kiểm tra riêng; mặc định vẫn là cổng 8080.
+
+Đã kiểm tra ngày 09/12/2026: type-check và build đạt; trình duyệt hiển thị 6 thiết bị từ API thật;
+tìm PC-012 có khoảng trắng vẫn đúng; bộ lọc kết hợp và Đặt lại hoạt động.
+Đổi tên PC-012 trong PostgreSQL đã hiển thị trên giao diện sau tải lại, sau đó khôi phục tên gốc.
+Phản hồi rỗng và chậm được mô phỏng để kiểm tra giao diện; backend kiểm tra riêng được dừng thật
+để kiểm tra lỗi và khởi động lại để xác nhận Thử lại phục hồi danh sách.
+
 ## Nguồn tham khảo công cụ
 
 - Maven Wrapper https://maven.apache.org/tools/wrapper/

@@ -1,25 +1,52 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import AssetList from './components/AssetList.vue'
 import type { Asset, AssetStatus } from './types/asset'
 
-const assets: Asset[] = [
-  { code: 'PC-010', name: 'Máy tính Dell OptiPlex', room: 'LAB-A', status: 'Hoạt động' },
-  { code: 'PC-011', name: 'Máy tính HP ProDesk', room: 'LAB-A', status: 'Hoạt động' },
-  { code: 'PC-012', name: 'Máy tính Dell OptiPlex', room: 'LAB-A', status: 'Báo hỏng' },
-  { code: 'PC-013', name: 'Máy tính Lenovo ThinkCentre', room: 'LAB-B', status: 'Đang bảo trì' },
-  { code: 'PC-014', name: 'Máy tính HP ProDesk', room: 'LAB-B', status: 'Hoạt động' },
-  { code: 'PC-015', name: 'Máy tính Dell OptiPlex', room: 'LAB-C', status: 'Hoạt động' },
-]
+const assets = ref<Asset[]>([])
+const loading = ref(false)
+const error = ref('')
+let request: AbortController | undefined
+const statusLabels: Record<string, AssetStatus> = {
+  ACTIVE: 'Hoạt động', REPORTED: 'Báo hỏng', MAINTENANCE: 'Đang bảo trì',
+}
+async function loadAssets() {
+  if (loading.value) return
+  loading.value = true
+  error.value = ''
+  assets.value = []
+  request = new AbortController()
+  const timeout = setTimeout(() => request?.abort(), 15000)
+  try {
+    const response = await fetch('/api/assets', { signal: request.signal })
+    if (!response.ok) throw new Error('Không thể tải danh sách thiết bị. Hãy kiểm tra kết nối và thử lại.')
+    const data = await response.json()
+    if (!data || !Array.isArray(data.items)) throw new Error('Dữ liệu trả về không hợp lệ.')
+    assets.value = data.items.map((item: Record<string, unknown>): Asset => {
+      if (!item || typeof item.code !== 'string' || typeof item.name !== 'string'
+        || typeof item.roomCode !== 'string' || typeof item.status !== 'string'
+        || !Object.hasOwn(statusLabels, item.status)) throw new Error('Dữ liệu thiết bị không hợp lệ.')
+      return { code: item.code, name: item.name, room: item.roomCode, status: statusLabels[item.status]! }
+    })
+  } catch (cause) {
+    error.value = cause instanceof Error && cause.name !== 'AbortError'
+      ? cause.message : 'Kết nối quá lâu hoặc bị gián đoạn. Vui lòng thử lại.'
+  } finally {
+    clearTimeout(timeout)
+    loading.value = false
+  }
+}
+onMounted(loadAssets)
+onBeforeUnmount(() => request?.abort())
 const searchCode = ref('')
 const selectedRoom = ref('')
 const selectedStatus = ref<AssetStatus | ''>('')
-const rooms = [...new Set(assets.map((asset) => asset.room))]
+const rooms = computed(() => [...new Set(assets.value.map((asset) => asset.room))].sort())
 const statuses: AssetStatus[] = ['Hoạt động', 'Báo hỏng', 'Đang bảo trì']
 
 const filteredAssets = computed(() => {
   const query = searchCode.value.trim().toUpperCase()
-  return assets.filter((asset) =>
+  return assets.value.filter((asset) =>
     asset.code.toUpperCase().includes(query)
     && (!selectedRoom.value || asset.room === selectedRoom.value)
     && (!selectedStatus.value || asset.status === selectedStatus.value),
@@ -38,23 +65,29 @@ function resetFilters() {
   <main>
     <div class="page-heading">
       <div><h1>Danh sách máy</h1><p>Tra cứu thiết bị theo mã, phòng và trạng thái.</p></div>
-      <span class="sample-note">Dữ liệu mẫu · Buổi 5</span>
+      <button type="button" :disabled="loading" @click="loadAssets">{{ loading ? 'Đang tải…' : 'Tải lại' }}</button>
     </div>
-    <section class="panel" aria-label="Tra cứu thiết bị">
+    <section class="panel" aria-label="Tra cứu thiết bị" :aria-busy="loading">
       <div class="filters">
         <label class="search-field">Tìm mã thiết bị
           <input v-model="searchCode" type="search" placeholder="Ví dụ PC-012" autocomplete="off" />
         </label>
         <label>Phòng
-          <select v-model="selectedRoom"><option value="">Tất cả phòng</option><option v-for="room in rooms" :key="room" :value="room">{{ room }}</option></select>
+          <select v-model="selectedRoom" aria-label="Phòng"><option value="">Tất cả phòng</option><option v-for="room in rooms" :key="room" :value="room">{{ room }}</option></select>
         </label>
         <label>Trạng thái
-          <select v-model="selectedStatus"><option value="">Tất cả trạng thái</option><option v-for="status in statuses" :key="status" :value="status">{{ status }}</option></select>
+          <select v-model="selectedStatus" aria-label="Trạng thái"><option value="">Tất cả trạng thái</option><option v-for="status in statuses" :key="status" :value="status">{{ status }}</option></select>
         </label>
         <button type="button" @click="resetFilters">Đặt lại</button>
       </div>
-      <p class="result-count" role="status">Hiển thị {{ filteredAssets.length }} / {{ assets.length }} thiết bị</p>
-      <AssetList :assets="filteredAssets" />
+      <p v-if="!loading && !error" class="result-count" role="status">Hiển thị {{ filteredAssets.length }} / {{ assets.length }} thiết bị</p>
+            <p v-if="loading" class="empty-state" role="status">Đang tải danh sách thiết bị…</p>
+      <div v-else-if="error" class="empty-state" role="alert">
+        <p>{{ error }}</p>
+        <button type="button" @click="loadAssets">Thử lại</button>
+      </div>
+      <p v-else-if="assets.length === 0" class="empty-state">Chưa có thiết bị trong hệ thống.</p>
+      <AssetList v-else :assets="filteredAssets" />
     </section>
   </main>
 </template>
@@ -78,6 +111,7 @@ label { display: flex; flex-direction: column; gap: 9px; font-size: 13px; font-w
 input, select, button { font: inherit; font-size: 14px; min-height: 44px; border-radius: 7px; padding: 10px 12px; }
 input, select { width: 100%; color: #172b3d; background: white; border: 1px solid #c7d3da; }
 button { color: #176457; border: 1px solid #b9d1ca; background: #f0f8f4; cursor: pointer; font-weight: 600; }
+button:disabled { opacity: .6; cursor: wait; }
 button:hover { background: #dfefe7; }
 :focus-visible { outline: 3px solid #268f7a; outline-offset: 3px; }
 .result-count { margin: 0; padding: 0 28px 20px; font-size: 13px; }
