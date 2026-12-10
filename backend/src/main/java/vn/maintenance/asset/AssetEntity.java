@@ -2,6 +2,7 @@ package vn.maintenance.asset;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -15,8 +16,23 @@ public class AssetEntity {
     @Column(name = "serial_number", length = 100) private String serialNumber;
     @Column(name = "warranty_end_date") private LocalDate warrantyEndDate;
     @Column(nullable = false, length = 20) private String status;
+    @Column(name = "deleted_at") private Instant deletedAt;
 
     protected AssetEntity() {}
+    public AssetEntity(AssetRequest input, RoomEntity room) {
+        this.id = UUID.randomUUID();
+        update(input, room);
+    }
+    public void update(AssetRequest input, RoomEntity room) {
+        this.code = input.code();
+        this.name = input.name();
+        this.room = room;
+        this.serialNumber = input.serialNumber();
+        this.warrantyEndDate = input.warrantyEndDate();
+        this.status = input.status();
+    }
+    public void softDelete() { this.deletedAt = Instant.now(); }
+    public String getSerialNumber() { return serialNumber; }
     public UUID getId() { return id; }
     public String getCode() { return code; }
     public String getName() { return name; }

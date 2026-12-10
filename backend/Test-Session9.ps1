@@ -35,7 +35,7 @@ try {
         $response = Invoke-WebRequest 'http://127.0.0.1:18080/api/assets' -UseBasicParsing
         if ($response.StatusCode -ne 200) { throw 'Expected HTTP 200' }
         $body = $response.Content | ConvertFrom-Json
-        $expected = Query "SELECT coalesce(json_agg(x ORDER BY x.code), '[]'::json) FROM (SELECT a.id, a.code, a.name, r.code AS room_code, r.name AS room_name, a.status, a.warranty_end_date FROM maintenance.assets a JOIN maintenance.rooms r ON r.id=a.room_id) x;" | ConvertFrom-Json
+        $expected = Query "SELECT coalesce(json_agg(x ORDER BY x.code), '[]'::json) FROM (SELECT a.id, a.code, a.name, r.code AS room_code, r.name AS room_name, a.status, a.warranty_end_date FROM maintenance.assets a JOIN maintenance.rooms r ON r.id=a.room_id WHERE a.deleted_at IS NULL) x;" | ConvertFrom-Json
         if (@($body.items).Count -ne @($expected).Count) { throw 'API/SQL count mismatch' }
         for ($i=0; $i -lt @($expected).Count; $i++) {
             $actual = $body.items[$i]; $row = $expected[$i]

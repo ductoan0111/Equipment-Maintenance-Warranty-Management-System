@@ -1,0 +1,45 @@
+package vn.maintenance.asset;
+
+import java.sql.SQLException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestControllerAdvice
+public class ApiExceptionHandler {
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<?> validation(MethodArgumentNotValidException exception) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        exception.getBindingResult().getFieldErrors()
+            .forEach(error -> fields.putIfAbsent(error.getField(), error.getDefaultMessage()));
+        return ResponseEntity.badRequest().body(Map.of("message", "Dữ liệu đầu vào không hợp lệ.", "fields", fields));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<?> business(ResponseStatusException exception) {
+        return ResponseEntity.status(exception.getStatusCode()).body(Map.of("message", exception.getReason()));
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<?> malformed(Exception exception) {
+        return ResponseEntity.badRequest().body(Map.of("message", "JSON, UUID hoặc ngày tháng không hợp lệ."));
+    }
+
+    // The DB unique constraint also handles two concurrent requests using the same code.
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<?> integrity(DataIntegrityViolationException exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SQLException sql && "23505".equals(sql.getSQLState())) {
+                return ResponseEntity.status(409).body(Map.of("message", "Mã thiết bị đã tồn tại."));
+            }
+        }
+        return ResponseEntity.badRequest().body(Map.of("message", "Dữ liệu vi phạm ràng buộc cơ sở dữ liệu."));
+    }
+}

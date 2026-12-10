@@ -309,6 +309,25 @@ tìm PC-012 có khoảng trắng vẫn đúng; bộ lọc kết hợp và Đặt
 Phản hồi rỗng và chậm được mô phỏng để kiểm tra giao diện; backend kiểm tra riêng được dừng thật
 để kiểm tra lỗi và khởi động lại để xác nhận Thử lại phục hồi danh sách.
 
+## Bài thực hành buổi 11 — API tạo, sửa và xóa mềm thiết bị
+
+Đã bổ sung POST `/api/assets`, GET/PUT/DELETE `/api/assets/{id}`; DTO đầu vào
+kiểm tra trường bắt buộc, phòng tồn tại và mã trùng (409). Migration V3 thêm
+`deleted_at`; thiết bị xóa mềm bị ẩn khỏi danh sách, nhưng bản ghi và mã vẫn được giữ.
+
+Hướng dẫn body JSON, mã lỗi, SQL đối chiếu và chạy kiểm thử:
+[Buổi 11 — CRUD thiết bị](docs/Buoi_11_CRUD_thiet_bi.md).
+Import [Postman buổi 11](docs/postman/Session11.postman_collection.json) để thực hành.
+Sau khi gọi API, bấm **Tải lại** ở frontend để thấy danh sách mới.
+
+```powershell
+cd backend
+.\mvnw.cmd package
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Test-Session11.ps1
+```
+
+Đã đạt 24 kiểm tra HTTP/SQL trên database PostgreSQL riêng ngày 10/12/2026.
+
 ## Nguồn tham khảo công cụ
 
 - Maven Wrapper https://maven.apache.org/tools/wrapper/
