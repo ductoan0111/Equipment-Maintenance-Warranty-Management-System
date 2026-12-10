@@ -1,0 +1,220 @@
+{
+  "info": {
+    "name": "Equipment Maintenance - Buổi 12 Danh sách và bộ lọc",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Các request chỉ đọc dữ liệu. Chạy 01 rồi 02 để so sánh ID giữa hai trang. Giữ dữ liệu không đổi trong lúc đối chiếu phân trang."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Trang đầu, 2 thiết bị",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets?page=0&size=2&sort=code,asc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test('Có tổng kết quả và số trang', () => { pm.expect(data.page).to.eql(0); pm.expect(data.size).to.eql(2); pm.expect(data.totalPages).to.eql(Math.ceil(data.totalElements / 2)); pm.expect(data.items.length).to.be.at.most(2); });",
+              "pm.collectionVariables.set('firstPageIds', JSON.stringify(data.items.map(a => a.id)));",
+              "pm.collectionVariables.set('firstTotal', data.totalElements);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Trang tiếp theo không trùng ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets?page=1&size=2&sort=code,asc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test('Đã chạy request 01', () => pm.expect(pm.collectionVariables.get('firstPageIds')).to.be.a('string'));",
+              "const first = JSON.parse(pm.collectionVariables.get('firstPageIds') || '[]');",
+              "pm.test('Trang thứ hai đúng vị trí', () => pm.expect(data.page).to.eql(1));",
+              "pm.test('Không trùng ID trang đầu', () => pm.expect(data.items.some(a => first.includes(a.id))).to.eql(false));",
+              "pm.test('Tổng kết quả nhất quán', () => pm.expect(data.totalElements).to.eql(Number(pm.collectionVariables.get('firstTotal'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Tìm mã không phân biệt hoa thường",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets?code=%20pc-012%20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Mọi kết quả khớp mã', () => pm.expect(pm.response.json().items.every(a => a.code.toLowerCase().includes('pc-012'))).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Lọc phòng và trạng thái",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets?room=LAB-B&status=ACTIVE&size=5"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Mọi kết quả đúng phòng và trạng thái', () => pm.expect(pm.response.json().items.every(a => a.roomCode === 'LAB-B' && a.status === 'ACTIVE')).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Sắp xếp mã giảm dần",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets?sort=code,desc&size=5"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Danh sách phòng, gồm phòng trống",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/rooms"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Danh sách phòng', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Từ chối kích thước trang quá lớn",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets?size=101"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Từ chối trường sắp xếp không hợp lệ",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets?sort=deletedAt,desc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

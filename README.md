@@ -328,6 +328,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Test-Session11.ps1
 
 Đã đạt 24 kiểm tra HTTP/SQL trên database PostgreSQL riêng ngày 10/12/2026.
 
+## Bài thực hành buổi 12 — Danh sách, bộ lọc và phân trang
+
+`GET /api/assets` hỗ trợ `code`, `room`, `status`, `page`, `size`, `sort`.
+Phản hồi giữ `items` và thêm `page`, `size`, `totalElements`, `totalPages`.
+Frontend dùng 5 dòng/trang mặc định; nút chuyển trang, bộ lọc và sắp xếp được đồng bộ
+với URL. Đổi điều kiện sẽ về trang đầu; F5 giữ bộ lọc.
+
+- [Hướng dẫn buổi 12 và SQL đối chiếu](docs/Buoi_12_Danh_sach_va_bo_loc.md)
+- [Postman buổi 12](docs/postman/Session12.postman_collection.json)
+- Kiểm thử: build backend rồi chạy `powershell -ExecutionPolicy Bypass -File .\backend\Test-Session12.ps1` từ thư mục gốc.
+
+API mặc định tối đa 20 dòng mỗi trang. Khi đọc toàn bộ danh sách bằng chương trình,
+cần duyệt các trang dựa vào `totalPages`, không coi `items` của một trang là toàn bộ database.
+
 ## Nguồn tham khảo công cụ
 
 - Maven Wrapper https://maven.apache.org/tools/wrapper/

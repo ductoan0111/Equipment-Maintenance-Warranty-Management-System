@@ -8,7 +8,7 @@ defineProps<{ assets: Asset[] }>()
     <table>
       <thead><tr><th scope="col">Mã thiết bị</th><th scope="col">Thiết bị</th><th scope="col">Phòng</th><th scope="col">Trạng thái</th></tr></thead>
       <tbody>
-        <tr v-for="asset in assets" :key="asset.code">
+        <tr v-for="asset in assets" :key="asset.id">
           <td class="asset-code">{{ asset.code }}</td>
           <td>{{ asset.name }}</td><td>{{ asset.room }}</td>
           <td><span class="status" :class="{ 'status-warning': asset.status !== 'Hoạt động' }">{{ asset.status }}</span></td>

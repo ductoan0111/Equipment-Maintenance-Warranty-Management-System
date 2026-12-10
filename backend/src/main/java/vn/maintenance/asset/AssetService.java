@@ -5,6 +5,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.UUID;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 @Service
 public class AssetService {
@@ -16,10 +21,35 @@ public class AssetService {
     }
 
     @Transactional(readOnly = true)
-    public AssetListResponse listAssets() {
-        return new AssetListResponse(repository.findAllWithRoom().stream()
-            .map(this::response)
-            .toList());
+    public AssetListResponse listAssets(String code, String room, String status, int page, int size, String sort) {
+        if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trang phải từ 0; số dòng mỗi trang từ 1 đến 100.");
+        }
+        code = code.strip().toLowerCase(Locale.ROOT);
+        room = room.strip();
+        status = status.strip();
+        if (code.length() > 30 || room.length() > 20 ||
+            !List.of("", "ACTIVE", "REPORTED", "MAINTENANCE").contains(status)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bộ lọc không hợp lệ.");
+        }
+        Map<String, String> fields = Map.of("code", "code", "name", "name", "roomCode", "room.code", "status", "status");
+        String[] ordering = sort.split(",", -1);
+        if (ordering.length != 2 || !fields.containsKey(ordering[0]) ||
+            !List.of("asc", "desc").contains(ordering[1])) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sắp xếp theo code, name, roomCode hoặc status với asc/desc.");
+        }
+        // Stable tie-breaker prevents identical names/statuses from drifting between pages.
+        Sort order = Sort.by(Sort.Direction.fromString(ordering[1]), fields.get(ordering[0])).and(Sort.by("id"));
+        String pattern = "%" + code.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        var result = repository.search(pattern, room, status, PageRequest.of(page, size, order));
+        return new AssetListResponse(result.getContent().stream().map(this::response).toList(),
+            page, size, result.getTotalElements(), result.getTotalPages());
+    }
+
+    @Transactional(readOnly = true)
+    public List<RoomResponse> listRooms() {
+        return rooms.findAll(Sort.by("code")).stream()
+            .map(r -> new RoomResponse(r.getCode(), r.getName())).toList();
     }
 
     @Transactional(readOnly = true)

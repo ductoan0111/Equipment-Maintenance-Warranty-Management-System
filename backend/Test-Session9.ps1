@@ -1,4 +1,6 @@
 $ErrorActionPreference = 'Stop'
+$savedConsoleEncoding = [Console]::OutputEncoding
+$savedOutputEncoding = $OutputEncoding
 $projectDir = Split-Path $PSScriptRoot -Parent
 $jar = Join-Path $PSScriptRoot 'target/equipment-maintenance-0.0.1-SNAPSHOT.jar'
 if (-not (Test-Path -LiteralPath $jar)) { throw 'Run mvnw.cmd package first.' }
@@ -18,6 +20,8 @@ function Query([string]$sql) {
     return ($result -join "`n").Trim()
 }
 try {
+    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+    $OutputEncoding = [Console]::OutputEncoding
     $env:DB_PASSWORD = $settings['POSTGRES_PASSWORD']
     $env:DB_URL = "jdbc:postgresql://localhost:$dbPort/maintenance_dev"
     $snapshot = $null
@@ -34,7 +38,15 @@ try {
         if (-not $ready) { throw 'Backend startup timed out.' }
         $response = Invoke-WebRequest 'http://127.0.0.1:18080/api/assets' -UseBasicParsing
         if ($response.StatusCode -ne 200) { throw 'Expected HTTP 200' }
-        $body = $response.Content | ConvertFrom-Json
+        # JSON is UTF-8 even when its Content-Type omits charset (Windows PowerShell 5.1).
+        $body = [Text.Encoding]::UTF8.GetString($response.RawContentStream.ToArray()) | ConvertFrom-Json
+        # Session 12 paginates this endpoint; compare SQL against all returned pages.
+        $allItems = @($body.items)
+        for ($page = 1; $page -lt $body.totalPages; $page++) {
+            $next = Invoke-RestMethod "http://127.0.0.1:18080/api/assets?page=$page"
+            $allItems += @($next.items)
+        }
+        $body.items = $allItems
         $expected = Query "SELECT coalesce(json_agg(x ORDER BY x.code), '[]'::json) FROM (SELECT a.id, a.code, a.name, r.code AS room_code, r.name AS room_name, a.status, a.warranty_end_date FROM maintenance.assets a JOIN maintenance.rooms r ON r.id=a.room_id WHERE a.deleted_at IS NULL) x;" | ConvertFrom-Json
         if (@($body.items).Count -ne @($expected).Count) { throw 'API/SQL count mismatch' }
         for ($i=0; $i -lt @($expected).Count; $i++) {
@@ -43,7 +55,7 @@ try {
         }
         $pc = @($body.items | Where-Object code -eq 'PC-012')
         if ($pc.Count -ne 1 -or $pc[0].roomCode -ne 'LAB-A') { throw 'Expected PC-012 in LAB-A' }
-        $response.Content | Set-Content -LiteralPath (Join-Path $logDir 'assets-response.json') -Encoding UTF8
+        $body | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $logDir 'assets-response.json') -Encoding UTF8
         Write-Output "PASS: HTTP 200; $(@($expected).Count) API items match SQL; PC-012 belongs to LAB-A."
         Stop-Process -Id $process.Id
         $process.WaitForExit()
@@ -54,4 +66,6 @@ try {
     if ($process -and -not $process.HasExited) { Stop-Process -Id $process.Id }
     $env:DB_PASSWORD = $oldPassword
     $env:DB_URL = $oldUrl
+    [Console]::OutputEncoding = $savedConsoleEncoding
+    $OutputEncoding = $savedOutputEncoding
 }

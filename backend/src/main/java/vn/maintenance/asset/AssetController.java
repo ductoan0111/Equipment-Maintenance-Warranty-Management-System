@@ -13,7 +13,15 @@ public class AssetController {
     public AssetController(AssetService service) { this.service = service; }
 
     @GetMapping
-    public AssetListResponse listAssets() { return service.listAssets(); }
+    public AssetListResponse listAssets(
+        @RequestParam(defaultValue = "") String code,
+        @RequestParam(defaultValue = "") String room,
+        @RequestParam(defaultValue = "") String status,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "20") int size,
+        @RequestParam(defaultValue = "code,asc") String sort) {
+        return service.listAssets(code, room, status, page, size, sort);
+    }
 
     @GetMapping("/{id}")
     public AssetResponse get(@PathVariable UUID id) { return service.get(id); }
