@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import AssetList from './components/AssetList.vue'
+import WarrantyPanel from './components/WarrantyPanel.vue'
 import type { Asset, AssetStatus } from './types/asset'
 
 const assets = ref<Asset[]>([])
+const selectedAsset = ref<Asset | null>(null)
+function openWarranty(asset: Asset) {
+  selectedAsset.value = asset
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
 const loading = ref(false)
 const error = ref('')
 const total = ref(0)
@@ -153,6 +159,7 @@ onBeforeUnmount(() => {
       <div><h1>Danh sách máy</h1><p>Tra cứu thiết bị theo mã, phòng và trạng thái.</p></div>
       <button type="button" :disabled="loading" @click="loadAssets">{{ loading ? 'Đang tải…' : 'Tải lại' }}</button>
     </div>
+    <WarrantyPanel v-if="selectedAsset" :key="selectedAsset.id" :asset="selectedAsset" @close="selectedAsset = null" @saved="loadAssets" />
     <section class="panel" aria-label="Tra cứu thiết bị" :aria-busy="loading">
       <div class="filters">
         <label class="search-field">Tìm mã thiết bị
@@ -175,7 +182,7 @@ onBeforeUnmount(() => {
         <button type="button" @click="loadAssets">Thử lại</button>
       </div>
       <p v-else-if="assets.length === 0" class="empty-state">{{ hasFilters ? 'Không tìm thấy thiết bị. Hãy đổi mã tìm kiếm hoặc bộ lọc.' : 'Chưa có thiết bị trong hệ thống.' }}</p>
-      <AssetList v-else :assets="assets" />
+      <AssetList v-else :assets="assets" @warranty="openWarranty" />
       <nav class="pagination" aria-label="Phân trang thiết bị">
         <label>Số dòng mỗi trang<select aria-label="Số dòng mỗi trang" :value="query.size" @change="changeSize"><option v-for="size in pageSizes" :key="size" :value="size">{{ size }}</option></select></label>
         <span v-if="!loading && !error">Trang {{ totalPages ? query.page + 1 : 0 }} / {{ totalPages }}</span>

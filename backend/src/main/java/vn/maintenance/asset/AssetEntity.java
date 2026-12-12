@@ -14,7 +14,8 @@ public class AssetEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "room_id", nullable = false) private RoomEntity room;
     @Column(name = "serial_number", length = 100) private String serialNumber;
-    @Column(name = "warranty_end_date") private LocalDate warrantyEndDate;
+    @OneToOne(mappedBy = "asset", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private WarrantyEntity warranty;
     @Column(nullable = false, length = 20) private String status;
     @Column(name = "deleted_at") private Instant deletedAt;
 
@@ -28,7 +29,9 @@ public class AssetEntity {
         this.name = input.name();
         this.room = room;
         this.serialNumber = input.serialNumber();
-        this.warrantyEndDate = input.warrantyEndDate();
+        if (warranty != null || input.warrantyEndDate() != null) {
+            ensureWarranty().setEndDate(input.warrantyEndDate());
+        }
         this.status = input.status();
     }
     public void softDelete() { this.deletedAt = Instant.now(); }
@@ -38,5 +41,10 @@ public class AssetEntity {
     public String getName() { return name; }
     public RoomEntity getRoom() { return room; }
     public String getStatus() { return status; }
-    public LocalDate getWarrantyEndDate() { return warrantyEndDate; }
+    public LocalDate getWarrantyEndDate() { return warranty == null ? null : warranty.getEndDate(); }
+    public WarrantyEntity getWarranty() { return warranty; }
+    public WarrantyEntity ensureWarranty() {
+        if (warranty == null) warranty = new WarrantyEntity(this);
+        return warranty;
+    }
 }

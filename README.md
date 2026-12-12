@@ -342,6 +342,20 @@ với URL. Đổi điều kiện sẽ về trang đầu; F5 giữ bộ lọc.
 API mặc định tối đa 20 dòng mỗi trang. Khi đọc toàn bộ danh sách bằng chương trình,
 cần duyệt các trang dựa vào `totalPages`, không coi `items` của một trang là toàn bộ database.
 
+## Bài thực hành buổi 13 — Hồ sơ bảo hành
+
+Mỗi dòng thiết bị có nút **Hồ sơ bảo hành** để xem và lưu nhà cung cấp, số phiếu,
+ngày hết hạn. Đúng ngày hết hạn vẫn còn hiệu lực theo giờ Việt Nam; thiếu ngày/hồ sơ
+hiện **Chưa có thông tin**. PC-012 có hồ sơ minh họa nếu trước đó chưa có hồ sơ.
+
+V4 chuyển ngày từ `assets.warranty_end_date` sang `warranties.end_date` và bỏ cột cũ;
+API thiết bị vẫn giữ trường `warrantyEndDate`. V5 chỉ bổ sung hồ sơ mẫu trong profile dev.
+Các SQL cũ đọc trực tiếp cột ngày ở assets cần đổi sang LEFT JOIN warranties.
+
+- [Hướng dẫn buổi 13, quy tắc ngày và SQL](docs/Buoi_13_Ho_so_bao_hanh.md)
+- [Postman buổi 13](docs/postman/Session13.postman_collection.json)
+- Kiểm thử: build backend rồi chạy `powershell -ExecutionPolicy Bypass -File .\backend\Test-Session13.ps1`.
+
 ## Nguồn tham khảo công cụ
 
 - Maven Wrapper https://maven.apache.org/tools/wrapper/

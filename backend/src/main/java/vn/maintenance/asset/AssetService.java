@@ -8,6 +8,8 @@ import java.util.UUID;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
@@ -55,6 +57,25 @@ public class AssetService {
     @Transactional(readOnly = true)
     public AssetResponse get(UUID id) { return response(active(id)); }
 
+    @Transactional(readOnly = true)
+    public WarrantyResponse warranty(UUID id) { return warrantyResponse(active(id)); }
+
+    @Transactional
+    public WarrantyResponse saveWarranty(UUID id, WarrantyRequest input) {
+        AssetEntity asset = active(id);
+        asset.ensureWarranty().update(input);
+        repository.saveAndFlush(asset);
+        return warrantyResponse(asset);
+    }
+
+    private WarrantyResponse warrantyResponse(AssetEntity asset) {
+        WarrantyEntity w = asset.getWarranty();
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        return new WarrantyResponse(asset.getId(), asset.getCode(), w != null,
+            w == null ? null : w.getVendor(), w == null ? null : w.getReferenceNumber(),
+            asset.getWarrantyEndDate(), WarrantyPolicy.evaluate(asset.getWarrantyEndDate(), today), today);
+    }
+
     @Transactional
     public AssetResponse create(AssetRequest input) {
         if (repository.existsByCode(input.code())) throw duplicate();
@@ -66,7 +87,7 @@ public class AssetService {
         AssetEntity asset = active(id);
         if (repository.existsByCodeAndIdNot(input.code(), id)) throw duplicate();
         asset.update(input, room(input.roomCode()));
-        repository.flush();
+        repository.saveAndFlush(asset);
         return response(asset);
     }
 

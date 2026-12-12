@@ -10,7 +10,7 @@ import org.springframework.data.domain.Pageable;
 public interface AssetRepository extends JpaRepository<AssetEntity, UUID> {
     // Fetch the room in the page query; count uses the same filters without a fetch join.
     @Query(value = """
-        select a from AssetEntity a join fetch a.room r
+        select a from AssetEntity a join fetch a.room r left join fetch a.warranty
         where a.deletedAt is null
           and lower(a.code) like :codePattern escape '!'
           and (:room = '' or r.code = :room)

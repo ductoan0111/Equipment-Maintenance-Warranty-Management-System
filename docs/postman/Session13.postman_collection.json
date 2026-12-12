@@ -1,0 +1,253 @@
+{
+  "info": {
+    "name": "Equipment Maintenance - Buổi 13 Hồ sơ bảo hành",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Chạy theo thứ tự. Dùng thiết bị thử riêng, không sửa PC-012. Request cuối xóa mềm, dữ liệu hồ sơ vẫn được giữ."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Tạo thiết bị thử",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{testCode}}\",\n  \"name\": \"Thiết bị thử bảo hành\",\n  \"roomCode\": \"LAB-D\",\n  \"status\": \"ACTIVE\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if(pm.response.code===201) pm.collectionVariables.set('warrantyAssetId',pm.response.json().id);"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('testCode','T13-'+pm.variables.replaceIn('{{$guid}}').slice(0,20));",
+              "pm.collectionVariables.set('warrantyAssetId','');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Chưa có hồ sơ",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/assets/{{warrantyAssetId}}/warranty"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const d=pm.response.json(); pm.test('UNKNOWN',()=>pm.expect(d.status).to.eql('UNKNOWN'));",
+              "pm.collectionVariables.set('today',d.evaluatedOn); const yesterday=new Date(d.evaluatedOn+'T00:00:00Z'); yesterday.setUTCDate(yesterday.getUTCDate()-1); pm.collectionVariables.set('yesterday',yesterday.toISOString().slice(0,10));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Đúng ngày hết hạn",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets/{{warrantyAssetId}}/warranty",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vendor\": \"Nhà cung cấp thử nghiệm\",\n  \"referenceNumber\": \"TEST-13\",\n  \"endDate\": \"{{today}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('ACTIVE',()=>pm.expect(pm.response.json().status).to.eql('ACTIVE'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Đã hết hạn",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets/{{warrantyAssetId}}/warranty",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vendor\": \"Nhà cung cấp thử nghiệm\",\n  \"referenceNumber\": \"TEST-13\",\n  \"endDate\": \"{{yesterday}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('EXPIRED',()=>pm.expect(pm.response.json().status).to.eql('EXPIRED'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Chưa có ngày",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets/{{warrantyAssetId}}/warranty",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vendor\": \"Nhà cung cấp thử nghiệm\",\n  \"referenceNumber\": \"TEST-13\",\n  \"endDate\": null\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('UNKNOWN',()=>pm.expect(pm.response.json().status).to.eql('UNKNOWN'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Từ chối thiếu nhà cung cấp",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets/{{warrantyAssetId}}/warranty",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vendor\": \"\",\n  \"endDate\": null\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Đọc hồ sơ PC-012",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/assets/30000000-0000-0000-0000-000000000012/warranty"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Xóa mềm thiết bị thử",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/assets/{{warrantyAssetId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
