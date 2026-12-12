@@ -367,6 +367,19 @@ JPA optimistic locking bảo vệ cả các yêu cầu đồng thời.
 - [Postman buổi 14](docs/postman/Session14.postman_collection.json)
 - Kiểm thử: build backend rồi chạy `powershell -ExecutionPolicy Bypass -File .\backend\Test-Session14.ps1`.
 
+## Bài thực hành buổi 15 — Kiểm thử danh mục
+
+Chạy unit test dịch vụ và integration CRUD/PostgreSQL bằng một lệnh:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\Test-Session15.ps1
+```
+
+Mở Docker Desktop trước. Bộ kiểm thử dùng database tạm, kiểm tra mã trùng,
+xóa mềm và cập nhật bản cũ; tự dọn dữ liệu thử khi kết thúc.
+Xem [hướng dẫn và demo CRUD](docs/Buoi_15_Kiem_thu_danh_muc.md),
+[collection Postman](docs/postman/Session15.postman_collection.json).
+
 ## Nguồn tham khảo công cụ
 
 - Maven Wrapper https://maven.apache.org/tools/wrapper/
