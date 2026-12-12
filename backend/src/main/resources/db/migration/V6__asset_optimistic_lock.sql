@@ -1,0 +1,2 @@
+ALTER TABLE assets ADD COLUMN version bigint NOT NULL DEFAULT 0 CHECK (version >= 0);
+ALTER TABLE assets ADD COLUMN updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP;

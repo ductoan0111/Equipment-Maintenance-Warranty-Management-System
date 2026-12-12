@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import type { Asset } from '../types/asset'
 defineProps<{ assets: Asset[] }>()
-defineEmits<{ warranty: [asset: Asset] }>()
+defineEmits<{ warranty: [asset: Asset]; edit: [asset: Asset] }>()
 </script>
 
 <template>
   <div v-if="assets.length" class="table-scroll">
     <table>
-      <thead><tr><th scope="col">Mã thiết bị</th><th scope="col">Thiết bị</th><th scope="col">Phòng</th><th scope="col">Trạng thái</th><th scope="col">Bảo hành</th></tr></thead>
+      <thead><tr><th scope="col">Mã thiết bị</th><th scope="col">Thiết bị</th><th scope="col">Phòng</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
       <tbody>
         <tr v-for="asset in assets" :key="asset.id">
           <td class="asset-code">{{ asset.code }}</td>
           <td>{{ asset.name }}</td><td>{{ asset.room }}</td>
           <td><span class="status" :class="{ 'status-warning': asset.status !== 'Hoạt động' }">{{ asset.status }}</span></td>
-          <td><button :aria-label="'Bảo hành ' + asset.code" @click="$emit('warranty', asset)">Hồ sơ bảo hành</button></td>
+          <td><button :aria-label="'Chỉnh sửa ' + asset.code" @click="$emit('edit', asset)">Chỉnh sửa</button> <button :aria-label="'Bảo hành ' + asset.code" @click="$emit('warranty', asset)">Hồ sơ bảo hành</button></td>
         </tr>
       </tbody>
     </table>

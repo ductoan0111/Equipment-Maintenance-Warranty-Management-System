@@ -64,6 +64,7 @@ public class AssetService {
     public WarrantyResponse saveWarranty(UUID id, WarrantyRequest input) {
         AssetEntity asset = active(id);
         asset.ensureWarranty().update(input);
+        asset.touch();
         repository.saveAndFlush(asset);
         return warrantyResponse(asset);
     }
@@ -85,6 +86,12 @@ public class AssetService {
     @Transactional
     public AssetResponse update(UUID id, AssetRequest input) {
         AssetEntity asset = active(id);
+        if (input.version() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thiếu version. Hãy tải lại thiết bị trước khi lưu.");
+        }
+        if (!input.version().equals(asset.getVersion())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Thiết bị đã được thay đổi. Hãy tải lại dữ liệu mới trước khi sửa tiếp.");
+        }
         if (repository.existsByCodeAndIdNot(input.code(), id)) throw duplicate();
         asset.update(input, room(input.roomCode()));
         repository.saveAndFlush(asset);
@@ -113,6 +120,6 @@ public class AssetService {
 
     private AssetResponse response(AssetEntity a) {
         return new AssetResponse(a.getId(), a.getCode(), a.getName(), a.getRoom().getCode(),
-            a.getRoom().getName(), a.getStatus(), a.getWarrantyEndDate(), a.getSerialNumber());
+            a.getRoom().getName(), a.getStatus(), a.getWarrantyEndDate(), a.getSerialNumber(), a.getVersion());
     }
 }

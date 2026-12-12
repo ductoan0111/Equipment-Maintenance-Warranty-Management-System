@@ -12,7 +12,8 @@ public record AssetRequest(
     @NotBlank @Size(max = 20) String roomCode,
     @Size(max = 100) String serialNumber,
     LocalDate warrantyEndDate,
-    @NotBlank @Pattern(regexp = "ACTIVE|REPORTED|MAINTENANCE") String status
+    @NotBlank @Pattern(regexp = "ACTIVE|REPORTED|MAINTENANCE") String status,
+    @jakarta.validation.constraints.Min(0) Long version
 ) {
     public AssetRequest {
         code = clean(code);

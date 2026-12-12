@@ -1,4 +1,4 @@
-param([int]$Port = 18081)
+﻿param([int]$Port = 18081)
 $ErrorActionPreference = 'Stop'
 $projectDir = Split-Path $PSScriptRoot -Parent
 $jar = Join-Path $PSScriptRoot 'target/equipment-maintenance-0.0.1-SNAPSHOT.jar'
@@ -92,8 +92,10 @@ try {
     $null = Request POST '' 400 $invalid
     Check $true 'Malformed date rejected'
     $payload.code = 'TEST-011'; $payload.name = 'Updated device'; $payload.roomCode = 'LAB-B'; $payload.status = 'MAINTENANCE'
+    $payload.version = $created.version
     $updated = Request PUT "/$id" 200 $payload
     Check ($updated.id -eq $id -and $updated.roomCode -eq 'LAB-B' -and $updated.name -eq 'Updated device' -and $updated.status -eq 'MAINTENANCE') 'Update preserves ID and changes values'
+    $payload.version = $updated.version
     $payload.code = 'PC-012'
     $null = Request PUT "/$id" 409 $payload
     $saved = Request GET "/$id" 200

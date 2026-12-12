@@ -14,6 +14,12 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler({org.springframework.dao.OptimisticLockingFailureException.class,
+                       jakarta.persistence.OptimisticLockException.class})
+    public ResponseEntity<?> concurrentUpdate(Exception exception) {
+        return ResponseEntity.status(409).body(Map.of("message",
+            "Thiết bị đã được thay đổi. Hãy tải lại dữ liệu mới trước khi sửa tiếp."));
+    }
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<?> validation(MethodArgumentNotValidException exception) {
         Map<String, String> fields = new LinkedHashMap<>();

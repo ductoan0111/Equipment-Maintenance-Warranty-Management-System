@@ -1,0 +1,281 @@
+{
+  "info": {
+    "name": "Equipment Maintenance - Buổi 14 Xung đột cập nhật",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Chạy theo thứ tự. Mô phỏng hai tab cùng revision; tạo thiết bị riêng rồi xóa mềm ở bước cuối."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "assetCode",
+      "value": ""
+    },
+    {
+      "key": "assetId",
+      "value": ""
+    },
+    {
+      "key": "version",
+      "value": "0"
+    },
+    {
+      "key": "staleVersion",
+      "value": "0"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Tạo thiết bị thử",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/assets",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{assetCode}}\",\n  \"name\": \"Thiết bị thử buổi 14\",\n  \"roomCode\": \"LAB-D\",\n  \"status\": \"ACTIVE\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if(pm.response.code===201){const a=pm.response.json();pm.collectionVariables.set('assetId',a.id);pm.collectionVariables.set('version',a.version);pm.collectionVariables.set('staleVersion',a.version);}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('assetCode','T14-'+pm.variables.replaceIn('{{$guid}}').slice(0,20));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Tab A lưu bản mới",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{assetCode}}\",\n  \"name\": \"Tab A đã lưu\",\n  \"roomCode\": \"LAB-D\",\n  \"status\": \"ACTIVE\",\n  \"version\": {{version}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if(pm.response.code===200)pm.collectionVariables.set('version',pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Tab B lưu bản cũ bị từ chối",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{assetCode}}\",\n  \"name\": \"Tab B bản cũ\",\n  \"roomCode\": \"LAB-D\",\n  \"status\": \"ACTIVE\",\n  \"version\": {{staleVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Tải lại và kiểm tra dữ liệu A",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Giữ nguyên dữ liệu A',()=>pm.expect(pm.response.json().name).to.eql('Tab A đã lưu'));",
+              "if(pm.response.code===200)pm.collectionVariables.set('version',pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 B lưu sau khi tải lại",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{assetCode}}\",\n  \"name\": \"Tab B sau tải lại\",\n  \"roomCode\": \"LAB-D\",\n  \"status\": \"ACTIVE\",\n  \"version\": {{version}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "if(pm.response.code===200)pm.collectionVariables.set('version',pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Thiếu tên bị từ chối",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{assetCode}}\",\n  \"name\": \"\",\n  \"roomCode\": \"LAB-D\",\n  \"status\": \"ACTIVE\",\n  \"version\": {{version}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Thiếu version bị từ chối",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{assetCode}}\",\n  \"name\": \"Thiết bị thử buổi 14\",\n  \"roomCode\": \"LAB-D\",\n  \"status\": \"ACTIVE\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Xóa mềm thiết bị thử",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

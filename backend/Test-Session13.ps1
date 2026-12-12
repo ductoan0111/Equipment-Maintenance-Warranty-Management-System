@@ -1,4 +1,4 @@
-param([int]$Port = 18083)
+﻿param([int]$Port = 18083)
 $ErrorActionPreference = 'Stop'
 $projectDir = Split-Path $PSScriptRoot -Parent
 $jar = Join-Path $PSScriptRoot 'target/equipment-maintenance-0.0.1-SNAPSHOT.jar'
@@ -111,6 +111,7 @@ try {
     Check $true 'Blank vendor, length limits and malformed dates rejected'
     $read = Request GET "/$id/warranty" 200
     Check ($read.vendor -eq 'Demo vendor' -and $null -eq $read.endDate) 'Invalid updates preserve saved profile'
+    $payload.version = (Request GET "/$id" 200).version
     $payload.warrantyEndDate = $today
     $null = Request PUT "/$id" 200 $payload
     $read = Request GET "/$id/warranty" 200

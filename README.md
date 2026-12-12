@@ -356,6 +356,17 @@ Các SQL cũ đọc trực tiếp cột ngày ở assets cần đổi sang LEFT 
 - [Postman buổi 13](docs/postman/Session13.postman_collection.json)
 - Kiểm thử: build backend rồi chạy `powershell -ExecutionPolicy Bypass -File .\backend\Test-Session13.ps1`.
 
+## Bài thực hành buổi 14 — Biểu mẫu và xung đột cập nhật
+
+Nút **Chỉnh sửa** mở biểu mẫu thiết bị, kiểm tra trường bắt buộc và giữ nội dung
+khi lưu thất bại. Hai tab cùng sửa: bản cũ nhận 409 và có nút **Tải lại dữ liệu mới**.
+V6 thêm `version`; PUT thiết bị phải gửi version từ GET, thành công nhận version mới.
+JPA optimistic locking bảo vệ cả các yêu cầu đồng thời.
+
+- [Hướng dẫn buổi 14 và SQL đối chiếu](docs/Buoi_14_Bieu_mau_va_xung_dot.md)
+- [Postman buổi 14](docs/postman/Session14.postman_collection.json)
+- Kiểm thử: build backend rồi chạy `powershell -ExecutionPolicy Bypass -File .\backend\Test-Session14.ps1`.
+
 ## Nguồn tham khảo công cụ
 
 - Maven Wrapper https://maven.apache.org/tools/wrapper/

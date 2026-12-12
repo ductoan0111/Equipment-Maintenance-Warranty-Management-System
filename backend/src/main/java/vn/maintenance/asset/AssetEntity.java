@@ -9,6 +9,8 @@ import java.util.UUID;
 @Table(name = "assets", schema = "maintenance")
 public class AssetEntity {
     @Id private UUID id;
+    @Version @Column(nullable = false) private Long version;
+    @Column(name = "updated_at", nullable = false) private Instant updatedAt = Instant.now();
     @Column(nullable = false, unique = true, length = 30) private String code;
     @Column(nullable = false, length = 150) private String name;
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -33,7 +35,11 @@ public class AssetEntity {
             ensureWarranty().setEndDate(input.warrantyEndDate());
         }
         this.status = input.status();
+        touch();
     }
+    // Child warranty changes must also invalidate previously loaded asset edit forms.
+    public void touch() { updatedAt = Instant.now(); }
+    public Long getVersion() { return version; }
     public void softDelete() { this.deletedAt = Instant.now(); }
     public String getSerialNumber() { return serialNumber; }
     public UUID getId() { return id; }
