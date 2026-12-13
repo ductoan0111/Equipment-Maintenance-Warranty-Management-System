@@ -411,3 +411,12 @@ Web chưa có trang đăng nhập nên hiện thông báo cần token; buổi 18
 - PostgreSQL Docker image và quy tắc khởi tạo dữ liệu https://hub.docker.com/_/postgres
 - Spring Initializr https://start.spring.io/
 - Spring Boot và khởi tạo database https://docs.spring.io/spring-boot/how-to/data-initialization.html
+
+## Buổi 18 — Phiên đăng nhập Vue
+
+Web đã có trang đăng nhập và đăng xuất. Token chỉ lưu trong bộ nhớ; tải lại trang
+cần đăng nhập lại. `#/assets` dành cho các tài khoản đã đăng nhập; `#/manage`
+dành cho ADMIN/TECH. Hết hạn hoặc 401 trở về đăng nhập, 403 hiển thị thiếu quyền.
+Backend tiếp tục kiểm tra phạm vi phòng của TECH.
+
+Hướng dẫn và kết quả kiểm thử: [Buổi 18](docs/Buoi_18_Phien_dang_nhap_Vue.md).

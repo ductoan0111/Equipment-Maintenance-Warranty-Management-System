@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Asset } from '../types/asset'
-defineProps<{ assets: Asset[] }>()
+defineProps<{ assets: Asset[]; canEdit: boolean }>()
 defineEmits<{ warranty: [asset: Asset]; edit: [asset: Asset] }>()
 </script>
 
@@ -13,7 +13,7 @@ defineEmits<{ warranty: [asset: Asset]; edit: [asset: Asset] }>()
           <td class="asset-code">{{ asset.code }}</td>
           <td>{{ asset.name }}</td><td>{{ asset.room }}</td>
           <td><span class="status" :class="{ 'status-warning': asset.status !== 'Hoạt động' }">{{ asset.status }}</span></td>
-          <td><button :aria-label="'Chỉnh sửa ' + asset.code" @click="$emit('edit', asset)">Chỉnh sửa</button> <button :aria-label="'Bảo hành ' + asset.code" @click="$emit('warranty', asset)">Hồ sơ bảo hành</button></td>
+          <td><button v-if="canEdit" :aria-label="'Chỉnh sửa ' + asset.code" @click="$emit('edit', asset)">Chỉnh sửa</button> <button :aria-label="'Bảo hành ' + asset.code" @click="$emit('warranty', asset)">Hồ sơ bảo hành</button></td>
         </tr>
       </tbody>
     </table>

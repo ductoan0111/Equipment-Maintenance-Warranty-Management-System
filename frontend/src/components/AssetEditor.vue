@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { apiFetch } from '../auth/session'
 import type { Asset } from '../types/asset'
 const props = defineProps<{ asset: Asset }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
@@ -21,8 +22,8 @@ async function load() {
   const timeout = setTimeout(() => controller.abort(), 15000)
   try {
     const [assetResponse, roomResponse] = await Promise.all([
-      fetch(`/api/assets/${props.asset.id}`, { signal: controller.signal }),
-      fetch('/api/rooms', { signal: controller.signal }),
+      apiFetch(`/api/assets/${props.asset.id}`, { signal: controller.signal }),
+      apiFetch('/api/rooms', { signal: controller.signal }),
     ])
     if (!assetResponse.ok || !roomResponse.ok) throw new Error('Không tải được thiết bị hoặc danh sách phòng. Hãy thử lại.')
     const detail = await assetResponse.json()
@@ -46,7 +47,7 @@ async function save() {
   const controller = new AbortController(); request = controller
   const timeout = setTimeout(() => controller.abort(), 15000)
   try {
-    const response = await fetch(`/api/assets/${props.asset.id}`, {
+    const response = await apiFetch(`/api/assets/${props.asset.id}`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
       body: JSON.stringify({ ...form.value, serialNumber: form.value.serialNumber || null,
         warrantyEndDate: form.value.warrantyEndDate || null }),

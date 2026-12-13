@@ -1,0 +1,77 @@
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+let checks = 0;
+const pass = text => { console.log('PASS ' + text); checks++; };
+const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+let expire = 900, deny = false, unauthorized = false, delay = false;
+let catalogRequests = 0, bearerRequests = 0;
+const detail = {id:'test-id',code:'PC-012',name:'Máy thử',roomCode:'LAB-A',status:'ACTIVE',version:0};
+await page.route('**/api/**', async route => {
+ const req = route.request(), path = new URL(req.url()).pathname;
+ const json = (status, data) => route.fulfill({status, contentType:'application/json', body:JSON.stringify(data)});
+ if (path === '/api/auth/login') {
+  const body=req.postDataJSON();
+  if (body.password === 'wrong') return json(401,{});
+  const role = body.email.split('@')[0].toUpperCase();
+  return json(200,{accessToken:'test-token',expiresIn:expire,user:{id:'test-user',email:body.email,fullName:role,role}});
+ }
+ catalogRequests++;
+ if(req.headers().authorization==='Bearer test-token')bearerRequests++;
+ if (unauthorized) return json(401,{});
+ if (deny && req.method()==='PUT') return json(403,{});
+ if(path==='/api/rooms')return json(200,[{code:'LAB-A',name:'Phòng A'}]);
+ if(path.endsWith('/warranty'))return json(200,{hasProfile:true,vendor:'Nhà cung cấp',referenceNumber:null,endDate:null,status:'UNKNOWN',evaluatedOn:'2026-12-13'});
+ if(path==='/api/assets/test-id')return json(200,detail);
+ if(delay)await new Promise(r=>setTimeout(r,700));
+ return json(200,{items:[detail],totalElements:1,totalPages:1,page:0,size:5});
+});
+const signin = async (role='user',password='valid-password') => {
+ await page.getByLabel('Email',{exact:true}).fill(role+'@example.com');
+ await page.getByLabel('Mật khẩu',{exact:true}).fill(password);
+ await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+};
+const listReady = () => page.getByRole('cell',{name:'PC-012',exact:true}).waitFor();
+try {
+ await page.goto(process.env.FRONTEND_URL || 'http://127.0.0.1:5173');
+ await page.getByRole('heading',{name:'Đăng nhập',exact:true}).waitFor();
+ assert.equal(catalogRequests,0);pass('Anonymous sees login without catalog requests');
+ await signin('user','wrong');await page.getByRole('alert').waitFor();
+ assert.match(await page.getByRole('alert').innerText(),/mật khẩu/);pass('Invalid credentials show error');
+ await signin();await listReady();
+ assert.equal(await page.getByRole('button',{name:'Chỉnh sửa PC-012',exact:true}).count(),0);pass('USER reads catalog with no edit action');
+ await page.evaluate(()=>location.hash='/manage');
+ await page.getByRole('heading',{name:'Không đủ quyền truy cập'}).waitFor();pass('Direct USER management route denied');
+ await page.getByRole('link',{name:'Về danh mục'}).click();await listReady();
+ await page.getByRole('button',{name:'Bảo hành PC-012'}).click();await page.getByText('Nhà cung cấp:',{exact:false}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Lưu bảo hành'}).count(),0);pass('USER warranty is read-only');
+ const storage = await page.evaluate(()=>({local:Object.keys(localStorage),session:Object.keys(sessionStorage)}));
+ assert.equal(JSON.stringify(storage).includes('token'),false);pass('No token in browser storage');
+ await page.reload();await page.getByRole('heading',{name:'Đăng nhập',exact:true}).waitFor();pass('Reload requires login for memory session');
+ await signin('admin');await listReady();
+ await page.getByRole('link',{name:'Chỉnh sửa thiết bị',exact:true}).click();await listReady();
+ await page.getByRole('button',{name:'Chỉnh sửa PC-012',exact:true}).click();await page.getByLabel('Tên thiết bị *',{exact:true}).waitFor();pass('ADMIN management route and editor');
+ await page.getByRole('button',{name:'Lưu thay đổi',exact:true}).click();await page.getByText('Đã lưu thay đổi thiết bị.').waitFor();pass('Editor sends authorized request');
+ await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.getByRole('heading',{name:'Đăng nhập',exact:true}).waitFor();
+ assert.equal(await page.locator('.editor').count(),0);assert.equal(await page.getByLabel('Email',{exact:true}).inputValue(),'');pass('Logout clears account and editor');
+ await signin('tech');await listReady();await page.getByRole('link',{name:'Chỉnh sửa thiết bị',exact:true}).click();await listReady();
+ await page.getByRole('button',{name:'Chỉnh sửa PC-012',exact:true}).click();await page.getByLabel('Tên thiết bị *',{exact:true}).waitFor();
+ deny=true;await page.getByRole('button',{name:'Lưu thay đổi',exact:true}).click();await page.getByText('Bạn không có quyền thực hiện thao tác này với tài nguyên đã chọn.').waitFor();
+ assert.equal(await page.getByRole('button',{name:'Đăng xuất',exact:true}).count(),1);pass('403 explains permission and keeps session');
+ unauthorized=true;await page.getByRole('button',{name:'Tải lại',exact:true}).click();await page.getByRole('heading',{name:'Đăng nhập',exact:true}).waitFor();pass('401 clears session and returns login');
+ unauthorized=false;deny=false;expire=1;await signin();await listReady();await page.getByText('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.').waitFor();pass('Expiry timer returns login');
+ expire=900;await signin();await listReady();delay=true;
+ await page.getByRole('button',{name:'Tải lại',exact:true}).click();await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();
+ await page.waitForTimeout(900);assert.equal(await page.getByRole('cell',{name:'PC-012',exact:true}).count(),0);pass('Late response cannot restore logged-out data');
+ assert.equal(catalogRequests,bearerRequests);pass('Every protected request carries Bearer token');
+ await page.setViewportSize({width:390,height:844});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);pass('Mobile login fits viewport');
+ if(process.env.SCREENSHOT_DIR)await page.screenshot({path:process.env.SCREENSHOT_DIR+'/login-mobile.png',fullPage:true});
+ assert.deepEqual(errors,[]);pass('No browser runtime errors');
+ console.log(`All ${checks} checks passed`);
+} finally { await browser.close(); }

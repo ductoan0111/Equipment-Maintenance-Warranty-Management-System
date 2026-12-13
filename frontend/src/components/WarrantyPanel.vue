@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { apiFetch } from '../auth/session'
 import type { Asset } from '../types/asset'
-const props = defineProps<{ asset: Asset }>()
+const props = defineProps<{ asset: Asset; canEdit: boolean }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
 interface Profile {
   hasProfile: boolean; vendor: string | null; referenceNumber: string | null;
@@ -21,12 +22,12 @@ function dateLabel(value: string | null) {
   return value.split('-').reverse().join('/')
 }
 async function send(save: boolean) {
-  if (busy.value) return
+  if (busy.value || (save && !props.canEdit)) return
   busy.value = true; error.value = ''; success.value = ''
   const controller = new AbortController(); request = controller
   const timeout = setTimeout(() => controller.abort(), 15000)
   try {
-    const response = await fetch(`/api/assets/${props.asset.id}/warranty`, {
+    const response = await apiFetch(`/api/assets/${props.asset.id}/warranty`, {
       method: save ? 'PUT' : 'GET', signal: controller.signal,
       ...(save ? { headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ vendor: vendor.value, referenceNumber: referenceNumber.value || null, endDate: endDate.value || null }) } : {}),
@@ -54,9 +55,9 @@ onBeforeUnmount(() => request?.abort())
     <div v-if="error" role="alert"><p>{{ error }}</p><button v-if="!profile" :disabled="busy" @click="send(false)">Tải lại hồ sơ</button></div>
     <template v-if="profile">
       <p class="warranty-summary"><strong>{{ labels[profile.status] }}</strong> — Hạn bảo hành: {{ dateLabel(profile.endDate) }}<br />Nhà cung cấp: {{ profile.vendor || 'Chưa có thông tin' }}<br />Số phiếu: {{ profile.referenceNumber || 'Chưa có thông tin' }}</p>
-      <p v-if="!profile.hasProfile">Thiết bị chưa có hồ sơ bảo hành. Bạn có thể bổ sung bên dưới.</p>
+      <p v-if="!profile.hasProfile">Thiết bị chưa có hồ sơ bảo hành. Thông tin sẽ hiển thị khi được bổ sung.</p>
       <p v-else-if="!profile.endDate">Hồ sơ chưa có ngày hết hạn nên chưa xác định được còn hạn hay hết hạn.</p>
-      <form @submit.prevent="send(true)">
+      <form v-if="canEdit" @submit.prevent="send(true)">
         <fieldset :disabled="busy">
           <label>Nhà cung cấp<input v-model="vendor" required maxlength="150" :pattern="'.*\\S.*'" /></label>
           <label>Số phiếu bảo hành<input v-model="referenceNumber" maxlength="100" /></label>
