@@ -380,6 +380,18 @@ xóa mềm và cập nhật bản cũ; tự dọn dữ liệu thử khi kết th
 Xem [hướng dẫn và demo CRUD](docs/Buoi_15_Kiem_thu_danh_muc.md),
 [collection Postman](docs/postman/Session15.postman_collection.json).
 
+## Bài thực hành buổi 16 — Tài khoản và xác thực
+
+POST `/api/auth/register` tạo USER, POST `/api/auth/login` cấp JWT 15 phút,
+GET `/api/auth/me` xác thực Bearer token. Email chuẩn hóa, mật khẩu băm BCrypt.
+V7 giữ tài khoản và quan hệ dữ liệu cũ, không cấp mật khẩu mặc định cho admin_demo.
+Dev không có JWT_SECRET sẽ sinh khóa mới mỗi lần chạy, cần đăng nhập lại sau restart.
+Phân quyền danh mục và giao diện đăng nhập thuộc buổi 17–18.
+
+- [Hướng dẫn và SQL buổi 16](docs/Buoi_16_Tai_khoan_va_xac_thuc.md)
+- [Postman buổi 16](docs/postman/Session16.postman_collection.json)
+- Build backend rồi chạy `powershell -ExecutionPolicy Bypass -File .\backend\Test-Session16.ps1`.
+
 ## Nguồn tham khảo công cụ
 
 - Maven Wrapper https://maven.apache.org/tools/wrapper/
