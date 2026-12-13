@@ -14,6 +14,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<?> forbidden(Exception exception) {
+        return ResponseEntity.status(403).body(Map.of("message", "Bạn không có quyền thực hiện thao tác này trên tài nguyên được chọn."));
+    }
     @ExceptionHandler({org.springframework.dao.OptimisticLockingFailureException.class,
                        jakarta.persistence.OptimisticLockException.class})
     public ResponseEntity<?> concurrentUpdate(Exception exception) {

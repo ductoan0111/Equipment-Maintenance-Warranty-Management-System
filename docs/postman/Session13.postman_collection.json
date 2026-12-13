@@ -2,12 +2,16 @@
   "info": {
     "name": "Equipment Maintenance - Buổi 13 Hồ sơ bảo hành",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Chạy theo thứ tự. Dùng thiết bị thử riêng, không sửa PC-012. Request cuối xóa mềm, dữ liệu hồ sơ vẫn được giữ."
+    "description": "Chạy theo thứ tự. Dùng thiết bị thử riêng, không sửa PC-012. Request cuối xóa mềm, dữ liệu hồ sơ vẫn được giữ. Từ buổi 17: điền catalogToken từ đăng nhập; các thao tác tạo/xóa cần ADMIN."
   },
   "variable": [
     {
       "key": "baseUrl",
       "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "catalogToken",
+      "value": ""
     }
   ],
   "item": [
@@ -249,5 +253,15 @@
         }
       ]
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{catalogToken}}",
+        "type": "string"
+      }
+    ]
+  }
 }

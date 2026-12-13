@@ -14,4 +14,5 @@ public class RoomEntity {
     protected RoomEntity() {}
     public String getCode() { return code; }
     public String getName() { return name; }
+    public UUID getManagerId() { return managerId; }
 }

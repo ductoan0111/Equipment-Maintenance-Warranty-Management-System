@@ -2,7 +2,7 @@
   "info": {
     "name": "Equipment Maintenance - Buổi 15 Kiểm thử danh mục",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Chạy toàn bộ collection theo thứ tự: CRUD, mã trùng, xóa mềm và xung đột version. Mỗi nhóm tạo thiết bị thử riêng và xóa mềm ở cuối; không dùng ID thiết bị thật."
+    "description": "Chạy toàn bộ collection theo thứ tự: CRUD, mã trùng, xóa mềm và xung đột version. Mỗi nhóm tạo thiết bị thử riêng và xóa mềm ở cuối; không dùng ID thiết bị thật. Từ buổi 17: điền catalogToken từ đăng nhập; các thao tác tạo/xóa cần ADMIN."
   },
   "variable": [
     {
@@ -28,6 +28,10 @@
     {
       "key": "staleVersion",
       "value": "0"
+    },
+    {
+      "key": "catalogToken",
+      "value": ""
     }
   ],
   "item": [
@@ -587,5 +591,15 @@
         }
       ]
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{catalogToken}}",
+        "type": "string"
+      }
+    ]
+  }
 }

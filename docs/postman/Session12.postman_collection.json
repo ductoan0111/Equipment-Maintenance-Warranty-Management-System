@@ -2,12 +2,16 @@
   "info": {
     "name": "Equipment Maintenance - Buổi 12 Danh sách và bộ lọc",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Các request chỉ đọc dữ liệu. Chạy 01 rồi 02 để so sánh ID giữa hai trang. Giữ dữ liệu không đổi trong lúc đối chiếu phân trang."
+    "description": "Các request chỉ đọc dữ liệu. Chạy 01 rồi 02 để so sánh ID giữa hai trang. Giữ dữ liệu không đổi trong lúc đối chiếu phân trang. Từ buổi 17: điền catalogToken từ đăng nhập; các thao tác tạo/xóa cần ADMIN."
   },
   "variable": [
     {
       "key": "baseUrl",
       "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "catalogToken",
+      "value": ""
     }
   ],
   "item": [
@@ -216,5 +220,15 @@
         }
       ]
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{catalogToken}}",
+        "type": "string"
+      }
+    ]
+  }
 }

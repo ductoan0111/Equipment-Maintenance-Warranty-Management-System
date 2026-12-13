@@ -31,6 +31,7 @@ function Check([bool]$condition, [string]$message) {
 }
 function Request([string]$method, [string]$path, [int]$expected, $body = $null) {
     $arguments = @{ Uri = "http://127.0.0.1:$Port/api/assets$path"; Method = $method; UseBasicParsing = $true; TimeoutSec = 10 }
+    $arguments.Headers = @{Authorization="Bearer $script:testToken"}
     if ($null -ne $body) {
         $arguments.ContentType = 'application/json; charset=utf-8'
         $arguments.Body = [Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json))
@@ -62,6 +63,8 @@ try {
         Start-Sleep -Seconds 1
     }
     if (-not $ready) { throw 'Backend startup timed out.' }
+    . (Join-Path $PSScriptRoot "Test-AuthHelper.ps1")
+    $script:testToken = New-TestAdminToken "http://127.0.0.1:$Port" $database $projectDir
     Check ((Query "SELECT count(*) FROM maintenance.assets WHERE version=0;") -eq '6') 'Migration initializes version on existing seed records'
     $payload = @{code='T14-TEST';name='Original';roomCode='LAB-D';status='ACTIVE';warrantyEndDate='2030-12-31'}
     $created = Request POST '' 201 $payload
@@ -108,6 +111,7 @@ try {
     $null = Query 'CREATE FUNCTION maintenance.s14_delay() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(1); RETURN NEW; END $$; CREATE TRIGGER s14_delay BEFORE UPDATE ON maintenance.assets FOR EACH ROW EXECUTE FUNCTION maintenance.s14_delay();'
     Add-Type -AssemblyName System.Net.Http
     $client = New-Object System.Net.Http.HttpClient
+    $client.DefaultRequestHeaders.Authorization = New-Object System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", $script:testToken)
     try {
         $payload.name = 'Concurrent A'
         $bodyA = New-Object System.Net.Http.StringContent(($payload | ConvertTo-Json), [Text.Encoding]::UTF8, 'application/json')

@@ -392,6 +392,17 @@ Phân quyền danh mục và giao diện đăng nhập thuộc buổi 17–18.
 - [Postman buổi 16](docs/postman/Session16.postman_collection.json)
 - Build backend rồi chạy `powershell -ExecutionPolicy Bypass -File .\backend\Test-Session16.ps1`.
 
+## Bài thực hành buổi 17 — Phân quyền theo tài nguyên
+
+Danh mục yêu cầu JWT. USER đọc; ADMIN thêm/sửa/xóa; TECH sửa thiết bị và bảo hành
+trong phòng phụ trách (`rooms.manager_id`), kiểm tra cả phòng đích khi chuyển máy.
+Quyền được kiểm tra ở service, role/active đọc lại từ database mỗi request.
+Web chưa có trang đăng nhập nên hiện thông báo cần token; buổi 18 sẽ tích hợp Vue.
+
+- [Ma trận quyền, kiểm thử và cách chuẩn bị tài khoản](docs/Buoi_17_Phan_quyen.md)
+- [Postman buổi 17](docs/postman/Session17.postman_collection.json)
+- Build backend rồi chạy `powershell -ExecutionPolicy Bypass -File .\backend\Test-Session17.ps1`.
+
 ## Nguồn tham khảo công cụ
 
 - Maven Wrapper https://maven.apache.org/tools/wrapper/

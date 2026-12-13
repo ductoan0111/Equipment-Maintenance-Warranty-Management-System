@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
+@org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 public class SecurityConfig {
     @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(12); }
     @Bean SecretKey jwtKey(Environment env) {
@@ -37,16 +38,29 @@ public class SecurityConfig {
         decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer("equipment-maintenance"));
         return decoder;
     }
-    @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
+    @Bean SecurityFilterChain security(HttpSecurity http, AuthService users) throws Exception {
         return http.csrf(c->c.disable())
             .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a->a
                 .requestMatchers("/api/auth/register","/api/auth/login").permitAll()
                 .requestMatchers("/api/auth/me").authenticated()
-                // Catalog authorization is the next planned session (17).
-                .requestMatchers("/api/assets/**","/api/rooms","/error").permitAll()
+                .requestMatchers("/api/assets/**","/api/rooms").authenticated()
+                .requestMatchers("/error").permitAll()
                 .anyRequest().denyAll())
-            .oauth2ResourceServer(o->o.jwt(j->{}).authenticationEntryPoint((req,res,ex)->{
+            .exceptionHandling(e->e.accessDeniedHandler((req,res,ex)->{
+                res.setStatus(403); res.setContentType("application/json;charset=UTF-8");
+                res.getWriter().write("{\"message\":\"Bạn không có quyền thực hiện thao tác này.\"}");
+            }))
+            .oauth2ResourceServer(o->o.jwt(j->j.jwtAuthenticationConverter(jwt->{
+                try {
+                    // Read current role/active state, rather than trusting a stale role claim.
+                    var user=users.me(jwt.getSubject());
+                    return new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(jwt,
+                        java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_"+user.role())));
+                } catch (org.springframework.web.server.ResponseStatusException | IllegalArgumentException ex) {
+                    throw new org.springframework.security.oauth2.core.OAuth2AuthenticationException("invalid_token");
+                }
+            })).authenticationEntryPoint((req,res,ex)->{
                 res.setStatus(401); res.setContentType("application/json;charset=UTF-8");
                 res.getWriter().write("{\"message\":\"Cần đăng nhập hoặc token không hợp lệ.\"}");
             })).build();

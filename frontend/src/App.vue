@@ -94,6 +94,8 @@ async function loadAssets() {
   const timeout = setTimeout(() => controller.abort(), 15000)
   try {
     const response = await fetch(`/api/assets?${parameters()}`, { signal: controller.signal })
+    if (response.status === 401) throw new Error('API danh mục yêu cầu đăng nhập. Hiện tại hãy dùng Postman với Bearer token; trang đăng nhập web sẽ được bổ sung ở buổi 18.')
+    if (response.status === 403) throw new Error('Tài khoản không có quyền xem danh mục thiết bị.')
     if (!response.ok) throw new Error('Không thể tải danh sách thiết bị. Hãy kiểm tra kết nối và thử lại.')
     const data = await response.json()
     if (current !== generation) return
@@ -129,6 +131,7 @@ async function loadRooms() {
   const timeout = setTimeout(() => roomRequest.abort(), 15000)
   try {
     const response = await fetch('/api/rooms', { signal: roomRequest.signal })
+    if (response.status === 401) { roomError.value = 'Danh sách phòng cần token đăng nhập.'; return }
     if (!response.ok) throw new Error()
     const data = await response.json()
     if (!Array.isArray(data) || !data.every(r => typeof r.code === 'string' && typeof r.name === 'string')) throw new Error()

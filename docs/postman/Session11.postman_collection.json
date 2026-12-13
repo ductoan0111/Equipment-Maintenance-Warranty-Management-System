@@ -2,7 +2,7 @@
   "info": {
     "name": "Equipment Maintenance - Buổi 11 CRUD",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Chạy theo thứ tự. Tạo một thiết bị thử với mã ngẫu nhiên, sau đó xóa mềm. Bản ghi thử vẫn còn trong database để giữ lịch sử."
+    "description": "Chạy theo thứ tự. Tạo một thiết bị thử với mã ngẫu nhiên, sau đó xóa mềm. Bản ghi thử vẫn còn trong database để giữ lịch sử. Từ buổi 17: điền catalogToken từ đăng nhập; các thao tác tạo/xóa cần ADMIN."
   },
   "variable": [
     {
@@ -20,6 +20,10 @@
     {
       "key": "assetVersion",
       "value": "0"
+    },
+    {
+      "key": "catalogToken",
+      "value": ""
     }
   ],
   "item": [
@@ -319,5 +323,15 @@
         }
       ]
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{catalogToken}}",
+        "type": "string"
+      }
+    ]
+  }
 }

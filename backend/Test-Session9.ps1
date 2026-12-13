@@ -1,3 +1,4 @@
+﻿param([Parameter(Mandatory=$true)][PSCredential]$Credential)
 $ErrorActionPreference = 'Stop'
 $savedConsoleEncoding = [Console]::OutputEncoding
 $savedOutputEncoding = $OutputEncoding
@@ -36,14 +37,17 @@ try {
             Start-Sleep -Seconds 1
         }
         if (-not $ready) { throw 'Backend startup timed out.' }
-        $response = Invoke-WebRequest 'http://127.0.0.1:18080/api/assets' -UseBasicParsing
+        $loginBody = @{email=$Credential.UserName;password=$Credential.GetNetworkCredential().Password} | ConvertTo-Json
+        $token = (Invoke-RestMethod 'http://127.0.0.1:18080/api/auth/login' -Method Post -ContentType 'application/json' -Body $loginBody).accessToken
+        $authHeader = @{Authorization="Bearer $token"}
+        $response = Invoke-WebRequest 'http://127.0.0.1:18080/api/assets' -UseBasicParsing -Headers $authHeader
         if ($response.StatusCode -ne 200) { throw 'Expected HTTP 200' }
         # JSON is UTF-8 even when its Content-Type omits charset (Windows PowerShell 5.1).
         $body = [Text.Encoding]::UTF8.GetString($response.RawContentStream.ToArray()) | ConvertFrom-Json
         # Session 12 paginates this endpoint; compare SQL against all returned pages.
         $allItems = @($body.items)
         for ($page = 1; $page -lt $body.totalPages; $page++) {
-            $next = Invoke-RestMethod "http://127.0.0.1:18080/api/assets?page=$page"
+            $next = Invoke-RestMethod "http://127.0.0.1:18080/api/assets?page=$page" -Headers $authHeader
             $allItems += @($next.items)
         }
         $body.items = $allItems

@@ -2,7 +2,7 @@
   "info": {
     "name": "Equipment Maintenance - Buổi 14 Xung đột cập nhật",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Chạy theo thứ tự. Mô phỏng hai tab cùng revision; tạo thiết bị riêng rồi xóa mềm ở bước cuối."
+    "description": "Chạy theo thứ tự. Mô phỏng hai tab cùng revision; tạo thiết bị riêng rồi xóa mềm ở bước cuối. Từ buổi 17: điền catalogToken từ đăng nhập; các thao tác tạo/xóa cần ADMIN."
   },
   "variable": [
     {
@@ -24,6 +24,10 @@
     {
       "key": "staleVersion",
       "value": "0"
+    },
+    {
+      "key": "catalogToken",
+      "value": ""
     }
   ],
   "item": [
@@ -277,5 +281,15 @@
         }
       ]
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{catalogToken}}",
+        "type": "string"
+      }
+    ]
+  }
 }

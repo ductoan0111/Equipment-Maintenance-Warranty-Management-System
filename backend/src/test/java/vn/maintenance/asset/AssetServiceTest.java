@@ -19,7 +19,7 @@ class AssetServiceTest {
     @BeforeEach void setup() {
         repository = mock(AssetRepository.class);
         rooms = mock(RoomRepository.class);
-        service = new AssetService(repository, rooms);
+        service = new AssetService(repository, rooms, mock(AssetAccess.class));
     }
     void status(int expected, Runnable action) {
         assertEquals(expected, assertThrows(ResponseStatusException.class, action::run).getStatusCode().value());

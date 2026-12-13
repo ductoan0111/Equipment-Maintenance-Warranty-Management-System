@@ -1,4 +1,4 @@
-param([int]$Port = 18082)
+﻿param([int]$Port = 18082)
 $ErrorActionPreference = 'Stop'
 $projectDir = Split-Path $PSScriptRoot -Parent
 $jar = Join-Path $PSScriptRoot 'target/equipment-maintenance-0.0.1-SNAPSHOT.jar'
@@ -31,6 +31,7 @@ function Check([bool]$condition, [string]$message) {
 }
 function Request([string]$method, [string]$path, [int]$expected, $body = $null) {
     $arguments = @{ Uri = "http://127.0.0.1:$Port/api/assets$path"; Method = $method; UseBasicParsing = $true; TimeoutSec = 10 }
+    $arguments.Headers = @{Authorization="Bearer $script:testToken"}
     if ($null -ne $body) {
         $arguments.ContentType = 'application/json; charset=utf-8'
         $arguments.Body = [Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json))
@@ -62,6 +63,8 @@ try {
         Start-Sleep -Seconds 1
     }
     if (-not $ready) { throw 'Backend startup timed out.' }
+    . (Join-Path $PSScriptRoot "Test-AuthHelper.ps1")
+    $script:testToken = New-TestAdminToken "http://127.0.0.1:$Port" $database $projectDir
     $first = Request GET '?page=0&size=2&sort=code,asc' 200
     $second = Request GET '?page=1&size=2&sort=code,asc' 200
     $third = Request GET '?page=2&size=2&sort=code,asc' 200
@@ -105,7 +108,7 @@ try {
     $null = Request DELETE ("/" + $created.id) 204
     $deleted = Request GET '?code=T12&room=LAB-D' 200
     Check ($deleted.totalElements -eq 0) 'Soft-deleted row excluded from filtered totals'
-    $allRooms = Invoke-RestMethod "http://127.0.0.1:$Port/api/rooms"
+    $allRooms = Invoke-RestMethod "http://127.0.0.1:$Port/api/rooms" -Headers @{Authorization="Bearer $script:testToken"}
     Check (@($allRooms).Count -eq 4 -and @($allRooms | Where-Object code -eq 'LAB-D').Count -eq 1) 'Room options include rooms with no active assets'
     $sqlIds = Query "SELECT string_agg(id::text, ',' ORDER BY code, id) FROM maintenance.assets WHERE deleted_at IS NULL;"
     $all = Request GET '?size=100' 200

@@ -31,6 +31,7 @@ function Check([bool]$condition, [string]$message) {
 }
 function Request([string]$method, [string]$path, [int]$expected, $body = $null) {
     $arguments = @{ Uri = "http://127.0.0.1:$Port/api/assets$path"; Method = $method; UseBasicParsing = $true; TimeoutSec = 10 }
+    $arguments.Headers = @{Authorization="Bearer $script:testToken"}
     if ($null -ne $body) {
         $arguments.ContentType = 'application/json; charset=utf-8'
         $arguments.Body = [Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json))
@@ -62,6 +63,8 @@ try {
         Start-Sleep -Seconds 1
     }
     if (-not $ready) { throw 'Backend startup timed out.' }
+    . (Join-Path $PSScriptRoot "Test-AuthHelper.ps1")
+    $script:testToken = New-TestAdminToken "http://127.0.0.1:$Port" $database $projectDir
     $initial = Request GET '' 200
     Check (@($initial.items).Count -eq 6) 'Original six assets remain visible'
     $payload = @{ code=' TEST-011 '; name=' Session 11 device '; roomCode=' LAB-D '; status='ACTIVE'; serialNumber='S11-001'; warrantyEndDate='2027-12-31' }
