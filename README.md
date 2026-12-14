@@ -420,3 +420,12 @@ dành cho ADMIN/TECH. Hết hạn hoặc 401 trở về đăng nhập, 403 hiể
 Backend tiếp tục kiểm tra phạm vi phòng của TECH.
 
 Hướng dẫn và kết quả kiểm thử: [Buổi 18](docs/Buoi_18_Phien_dang_nhap_Vue.md).
+
+## Buổi 19 — Đặt lại mật khẩu
+
+Trang đăng nhập có liên kết **Quên mật khẩu?**. Chạy `docker compose up -d --wait`
+để mở PostgreSQL và Mailpit; xem thư thử tại http://127.0.0.1:8025.
+Liên kết có hạn 15 phút, chỉ dùng một lần; mật khẩu cũ và JWT cũ bị từ chối sau
+khi đặt lại thành công. Mật khẩu mẫu không bị thay đổi trong kiểm thử tự động.
+
+Hướng dẫn, API và cách kiểm thử: [Buổi 19](docs/Buoi_19_Dat_lai_mat_khau.md).

@@ -42,7 +42,7 @@ public class SecurityConfig {
         return http.csrf(c->c.disable())
             .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a->a
-                .requestMatchers("/api/auth/register","/api/auth/login").permitAll()
+                .requestMatchers("/api/auth/register","/api/auth/login","/api/auth/password-reset/request","/api/auth/password-reset/confirm").permitAll()
                 .requestMatchers("/api/auth/me").authenticated()
                 .requestMatchers("/api/assets/**","/api/rooms").authenticated()
                 .requestMatchers("/error").permitAll()
@@ -55,6 +55,7 @@ public class SecurityConfig {
                 try {
                     // Read current role/active state, rather than trusting a stale role claim.
                     var user=users.me(jwt.getSubject());
+                    users.checkPasswordVersion(jwt.getSubject(), jwt.getClaim("pv"));
                     return new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(jwt,
                         java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_"+user.role())));
                 } catch (org.springframework.web.server.ResponseStatusException | IllegalArgumentException ex) {

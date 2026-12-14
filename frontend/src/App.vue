@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import PasswordReset from './components/PasswordReset.vue'
 import CatalogPage from './CatalogPage.vue'
 import { login, logout, session } from './auth/session'
 const { user, notice, revision } = session
 const route = ref(location.hash.slice(1) || '/assets')
+const resetRoute = computed(() => route.value.split('?')[0] || '/login')
+const resetToken = computed(() => new URLSearchParams(route.value.split('?')[1] || '').get('token') || '')
 const email = ref('')
 const password = ref('')
 const error = ref('')
@@ -15,8 +18,8 @@ function onHash() { route.value = location.hash.slice(1) || '/assets' }
 window.addEventListener('hashchange', onHash)
 watch(user, value => {
   password.value = ''; email.value = ''; error.value = ''
-  if (!value) { request?.abort(); history.replaceState(null, '', location.pathname + '#/login'); route.value = '/login' }
-  else navigate('/assets')
+  if (!value && !['/forgot-password', '/reset-password'].includes(resetRoute.value)) { request?.abort(); history.replaceState(null, '', location.pathname + '#/login'); route.value = '/login' }
+  else if (value) navigate('/assets')
 }, { immediate: true })
 async function submit() {
   if (busy.value) return
@@ -40,7 +43,8 @@ onBeforeUnmount(() => { request?.abort(); window.removeEventListener('hashchange
       <button @click="logout('Bạn đã đăng xuất.')">Đăng xuất</button>
     </nav>
   </header>
-  <main v-if="!user" class="login-page">
+  <PasswordReset v-if="resetRoute === '/forgot-password' || resetRoute === '/reset-password'" :key="route" :confirm="resetRoute === '/reset-password'" :token="resetToken" />
+  <main v-else-if="!user" class="login-page">
     <section class="panel login-card" aria-labelledby="login-title">
       <h1 id="login-title">Đăng nhập</h1>
       <p>Đăng nhập để tra cứu và quản lý thiết bị theo quyền được cấp.</p>
@@ -51,6 +55,7 @@ onBeforeUnmount(() => { request?.abort(); window.removeEventListener('hashchange
         <label>Mật khẩu<input v-model="password" type="password" autocomplete="current-password" required maxlength="72" :disabled="busy" /></label>
         <button type="submit" :disabled="busy">{{ busy ? 'Đang đăng nhập…' : 'Đăng nhập' }}</button>
       </form>
+      <p><a href="#/forgot-password">Quên mật khẩu?</a></p>
     </section>
   </main>
   <main v-else-if="route === '/manage' && !canManage">
