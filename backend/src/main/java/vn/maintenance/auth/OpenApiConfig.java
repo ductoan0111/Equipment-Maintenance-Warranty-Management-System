@@ -30,7 +30,7 @@ public class OpenApiConfig {
             api.getPaths().forEach((path, item) -> item.readOperationsMap().forEach((method, op) -> {
             boolean auth = path.startsWith("/api/auth/");
             boolean publicAuth = auth && !path.endsWith("/me");
-            op.setTags(List.of(auth ? "Tài khoản" : path.endsWith("/warranty") ? "Bảo hành" : "Thiết bị và phòng"));
+            op.setTags(List.of(auth ? "Tài khoản" : path.startsWith("/api/tickets") ? "Phiếu sự cố" : path.endsWith("/warranty") ? "Bảo hành" : "Thiết bị và phòng"));
             op.setSecurity(publicAuth ? List.of() : List.of(new SecurityRequirement().addList("bearerAuth")));
             String action = method.name() + " " + path;
             String summary = switch (action) {
@@ -47,6 +47,8 @@ public class OpenApiConfig {
                 case "GET /api/assets/{id}/warranty" -> "Xem hồ sơ bảo hành";
                 case "PUT /api/assets/{id}/warranty" -> "ADMIN hoặc TECH lưu hồ sơ bảo hành";
                 case "GET /api/rooms" -> "Danh sách phòng, gồm phòng trống";
+                case "POST /api/tickets" -> "Gửi báo hỏng thiết bị";
+                case "GET /api/tickets/mine" -> "Phiếu của tài khoản đang đăng nhập";
                 default -> action;
             };
             op.setSummary(summary);
@@ -60,8 +62,9 @@ public class OpenApiConfig {
             if (path.endsWith("/request")) description += " Email có/không có tài khoản nhận cùng thông báo 202. Thư thử xem tại Mailpit cổng 8025; không trả token qua API.";
             if (path.endsWith("/confirm")) description += " Link hạn 15 phút, dùng một lần. Thành công vô hiệu hóa mật khẩu và JWT cũ. Mật khẩu 8–72 ký tự, tối đa 72 byte UTF-8.";
             op.setDescription(description);
+            if(path.startsWith("/api/tickets")) op.setDescription("Yêu cầu JWT. Người báo được lấy từ phiên đăng nhập; danh sách chỉ trả phiếu của chính tài khoản. POST yêu cầu assetId, description (1–4000 ký tự), priority NORMAL/HIGH và thiết bị ACTIVE. Tạo phiếu chuyển thiết bị sang REPORTED. GET hỗ trợ page từ 0, size 1–50.");
             var responses = op.getResponses();
-            String success = path.endsWith("/register") || action.equals("POST /api/assets") ? "201"
+            String success = path.endsWith("/register") || action.equals("POST /api/assets") || action.equals("POST /api/tickets") ? "201"
                 : path.endsWith("/request") ? "202" : method == PathItem.HttpMethod.DELETE ? "204" : "200";
             if (!success.equals("200")) {
                 var response = responses.remove("200");
@@ -74,6 +77,10 @@ public class OpenApiConfig {
             if (path.endsWith("/register") || action.equals("POST /api/assets") || action.equals("PUT /api/assets/{id}"))
                 responses.addApiResponse("409", error("Email/mã bị trùng hoặc xung đột phiên bản cập nhật"));
             if (path.endsWith("/request")) responses.addApiResponse("503", error("Chưa gửi được thư đặt lại mật khẩu"));
+            if(action.equals("POST /api/tickets")) {
+                responses.addApiResponse("404",error("Thiết bị không tồn tại hoặc đã xóa"));
+                responses.addApiResponse("409",error("Thiết bị không còn hoạt động, hãy tải lại danh sách"));
+            }
         }));
         };
     }

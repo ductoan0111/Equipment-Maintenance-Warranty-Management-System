@@ -39,6 +39,18 @@ public class TicketService {
         var now=clock.instant().truncatedTo(ChronoUnit.MICROS);
         var ticket=tickets.saveAndFlush(new TicketEntity(assetId,reporter,description.strip(),priority,now,sla.dueAt(now,priority)));
         events.saveAndFlush(new TicketEventEntity(ticket));
+        db.update("UPDATE maintenance.assets SET status='REPORTED', version=version+1, updated_at=? WHERE id=?",java.sql.Timestamp.from(now),assetId);
         return ticket;
+    }
+
+    @Transactional(readOnly=true)
+    @PreAuthorize("hasAnyRole('ADMIN','TECH','USER')")
+    public TicketController.TicketPage mine(int page, int size) {
+        if(page<0 || size<1 || size>50 || (long)page*size>Integer.MAX_VALUE)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Trang từ 0; số phiếu mỗi trang từ 1 đến 50.");
+        UUID reporter=UUID.fromString(SecurityContextHolder.getContext().getAuthentication().getName());
+        var result=tickets.findByReporterId(reporter,org.springframework.data.domain.PageRequest.of(page,size,
+            org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC,"createdAt","id")));
+        return new TicketController.TicketPage(result.getContent().stream().map(TicketController.TicketView::from).toList(),page,size,result.getTotalElements(),result.getTotalPages());
     }
 }

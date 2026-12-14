@@ -34,6 +34,7 @@ class TicketPersistenceTest {
     @Autowired JdbcTemplate db;
     @BeforeEach void login() {
         assertTrue(System.getenv("DB_URL").matches(".*[/]session21_[a-f0-9]+$"),"Only isolated session21 databases are allowed");
+        db.update("UPDATE maintenance.assets SET status='ACTIVE' WHERE id=?",ASSET);
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(REPORTER.toString(),null,List.of(new SimpleGrantedAuthority("ROLE_USER"))));
     }
     @AfterEach void logout() { SecurityContextHolder.clearContext(); }

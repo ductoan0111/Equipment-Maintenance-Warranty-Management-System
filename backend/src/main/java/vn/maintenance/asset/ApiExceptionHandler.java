@@ -34,7 +34,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<?> business(ResponseStatusException exception) {
-        return ResponseEntity.status(exception.getStatusCode()).body(Map.of("message", exception.getReason()));
+        return ResponseEntity.status(exception.getStatusCode()).body(Map.of("message", exception.getReason()==null ? "Yêu cầu không hợp lệ." : exception.getReason()));
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})

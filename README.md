@@ -2,6 +2,10 @@
 
 ## Bắt đầu nhanh — mốc buổi 20
 
+Buổi 22 đã có menu **Báo hỏng và phiếu của tôi**, API tạo phiếu và danh sách
+cá nhân. Xem [hướng dẫn buổi 22](docs/Buoi_22_Form_bao_hong.md), hoặc import
+`docs/postman/Session22.postman_collection.json` để thực hành.
+
 Buổi 21 đã bổ sung nền dữ liệu phiếu sự cố và SLA (HIGH 4 giờ, NORMAL 24 giờ).
 Xem [hướng dẫn buổi 21](docs/Buoi_21_Phieu_su_co_va_SLA.md) và chạy
 `powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\Test-Session21.ps1`
