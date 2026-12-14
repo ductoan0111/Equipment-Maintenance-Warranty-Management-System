@@ -46,6 +46,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/me").authenticated()
                 .requestMatchers("/api/assets/**","/api/rooms").authenticated()
                 .requestMatchers("/error").permitAll()
+                .requestMatchers("/v3/api-docs/**", "/v3/api-docs.yaml", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .anyRequest().denyAll())
             .exceptionHandling(e->e.accessDeniedHandler((req,res,ex)->{
                 res.setStatus(403); res.setContentType("application/json;charset=UTF-8");

@@ -1,0 +1,80 @@
+package vn.maintenance.auth;
+
+import io.swagger.v3.oas.models.*;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.*;
+import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.security.*;
+import java.util.List;
+import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class OpenApiConfig {
+    @Bean OpenAPI projectApi() {
+        return new OpenAPI().info(new Info().title("Equipment Maintenance API")
+            .version("month-1")
+            .description("Mốc tháng 1: tài khoản, thiết bị và bảo hành. Đăng nhập tại /api/auth/login, sao chép accessToken vào Authorize (không thêm chữ Bearer). JWT có hạn 15 phút; không lưu token khi tải lại Swagger. TECH chỉ sửa phòng được giao, USER chỉ đọc. Các thao tác Try it out thay đổi database đang chạy; dùng thiết bị thử riêng."))
+            .components(new Components().addSecuritySchemes("bearerAuth", new SecurityScheme()
+                .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")));
+    }
+    private ApiResponse error(String message) {
+        return new ApiResponse().description(message).content(new Content().addMediaType("application/json",
+            new MediaType().schema(new Schema<>().$ref("#/components/schemas/ApiError"))));
+    }
+    @Bean OpenApiCustomizer describeOperations() {
+        return api -> {
+            api.getComponents().addSchemas("ApiError", new ObjectSchema().addProperty("message", new StringSchema())
+                .addProperty("fields", new ObjectSchema().additionalProperties(true)));
+            api.getPaths().forEach((path, item) -> item.readOperationsMap().forEach((method, op) -> {
+            boolean auth = path.startsWith("/api/auth/");
+            boolean publicAuth = auth && !path.endsWith("/me");
+            op.setTags(List.of(auth ? "Tài khoản" : path.endsWith("/warranty") ? "Bảo hành" : "Thiết bị và phòng"));
+            op.setSecurity(publicAuth ? List.of() : List.of(new SecurityRequirement().addList("bearerAuth")));
+            String action = method.name() + " " + path;
+            String summary = switch (action) {
+                case "POST /api/auth/register" -> "Đăng ký tài khoản USER";
+                case "POST /api/auth/login" -> "Đăng nhập lấy JWT";
+                case "GET /api/auth/me" -> "Xem tài khoản hiện tại";
+                case "POST /api/auth/password-reset/request" -> "Yêu cầu liên kết đặt lại mật khẩu";
+                case "POST /api/auth/password-reset/confirm" -> "Đặt mật khẩu mới bằng liên kết một lần";
+                case "GET /api/assets" -> "Danh sách thiết bị, lọc và phân trang";
+                case "POST /api/assets" -> "ADMIN tạo thiết bị";
+                case "GET /api/assets/{id}" -> "Xem chi tiết thiết bị";
+                case "PUT /api/assets/{id}" -> "ADMIN hoặc TECH cập nhật thiết bị";
+                case "DELETE /api/assets/{id}" -> "ADMIN xóa mềm thiết bị";
+                case "GET /api/assets/{id}/warranty" -> "Xem hồ sơ bảo hành";
+                case "PUT /api/assets/{id}/warranty" -> "ADMIN hoặc TECH lưu hồ sơ bảo hành";
+                case "GET /api/rooms" -> "Danh sách phòng, gồm phòng trống";
+                default -> action;
+            };
+            op.setSummary(summary);
+            String description = publicAuth ? "Không yêu cầu JWT." : "Yêu cầu JWT hợp lệ. USER, TECH, ADMIN được đọc danh mục.";
+            if (method == PathItem.HttpMethod.PUT && !auth)
+                description = "ADMIN sửa mọi phòng; TECH chỉ sửa phòng được giao qua rooms.manager_id. Chuyển thiết bị cần quyền cả phòng nguồn và đích. USER bị 403.";
+            if (action.equals("PUT /api/assets/{id}")) description += " Bắt buộc gửi version lấy từ GET chi tiết; phiên bản cũ trả 409. Sau khi sửa bảo hành, cần đọc lại version.";
+            if (action.equals("POST /api/assets") || method == PathItem.HttpMethod.DELETE) description = "Chỉ ADMIN. Xóa mềm giữ bản ghi và mã thiết bị; GET thiết bị đã xóa trả 404.";
+            if (action.equals("GET /api/assets")) description += " page bắt đầu từ 0; size 1–100; sort: code,name,roomCode,status kèm asc/desc. code tìm không phân biệt hoa thường; status: ACTIVE, REPORTED, MAINTENANCE.";
+            if (path.endsWith("/register")) description += " Chỉ tạo USER, không tự cấp ADMIN/TECH. Mật khẩu 8–72 ký tự và tối đa 72 byte UTF-8.";
+            if (path.endsWith("/request")) description += " Email có/không có tài khoản nhận cùng thông báo 202. Thư thử xem tại Mailpit cổng 8025; không trả token qua API.";
+            if (path.endsWith("/confirm")) description += " Link hạn 15 phút, dùng một lần. Thành công vô hiệu hóa mật khẩu và JWT cũ. Mật khẩu 8–72 ký tự, tối đa 72 byte UTF-8.";
+            op.setDescription(description);
+            var responses = op.getResponses();
+            String success = path.endsWith("/register") || action.equals("POST /api/assets") ? "201"
+                : path.endsWith("/request") ? "202" : method == PathItem.HttpMethod.DELETE ? "204" : "200";
+            if (!success.equals("200")) {
+                var response = responses.remove("200");
+                if (!responses.containsKey(success)) responses.addApiResponse(success, response == null ? new ApiResponse().description("Thành công") : response);
+            }
+            if (!publicAuth || path.endsWith("/login")) responses.addApiResponse("401", error("Thiếu/sai/hết hạn JWT, phiên cũ hoặc đăng nhập không hợp lệ"));
+            if (!publicAuth) responses.addApiResponse("403", error("Không đủ quyền trên tài nguyên"));
+            if (method != PathItem.HttpMethod.DELETE) responses.addApiResponse("400", error("Dữ liệu không hợp lệ; mã đặt lại sai, hết hạn hoặc đã dùng"));
+            if (path.contains("{id}")) responses.addApiResponse("404", error("Không tìm thấy thiết bị đang sử dụng"));
+            if (path.endsWith("/register") || action.equals("POST /api/assets") || action.equals("PUT /api/assets/{id}"))
+                responses.addApiResponse("409", error("Email/mã bị trùng hoặc xung đột phiên bản cập nhật"));
+            if (path.endsWith("/request")) responses.addApiResponse("503", error("Chưa gửi được thư đặt lại mật khẩu"));
+        }));
+        };
+    }
+}

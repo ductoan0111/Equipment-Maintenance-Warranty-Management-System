@@ -1,10 +1,156 @@
 # Hệ thống quản lý bảo trì và bảo hành thiết bị
 
+## Bắt đầu nhanh — mốc buổi 20
+
+Ứng dụng gồm Vue 3/TypeScript, Spring Boot 4.2/Java 21, PostgreSQL 17 và hộp thư
+thử Mailpit. Đã có đăng nhập, phân quyền, đặt lại mật khẩu, danh mục thiết bị,
+lọc/phân trang, sửa thiết bị, xóa mềm và hồ sơ bảo hành.
+
+### 1. Chuẩn bị máy và database
+
+Cần Git, JDK 21 (JAVA_HOME và PATH đúng), Node.js 24.12+ hoặc 22.18+ tương thích
+package.json, Docker Desktop đã hiện Engine running. Maven Wrapper tự tải Maven.
+Clone repository rồi mở terminal tại thư mục gốc chứa compose.yaml:
+
+```powershell
+git clone https://github.com/ductoan0111/Equipment-Maintenance-Warranty-Management-System.git
+cd Equipment-Maintenance-Warranty-Management-System
+# Chỉ làm lần đầu nếu chưa có .env:
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
+```
+
+Trong `.env`, thay `POSTGRES_PASSWORD` bằng mật khẩu cục bộ riêng, giữ
+`POSTGRES_PORT=5432` nếu cổng trống. Không đưa file này lên Git. `JWT_SECRET` có
+thể để trống trong dev; khởi động lại backend khi đó cần đăng nhập lại.
+
+```powershell
+docker compose up -d --wait
+docker compose ps
+```
+
+Named volume giữ dữ liệu PostgreSQL. Thay mật khẩu trong `.env` không tự thay
+mật khẩu của database đã tạo trước đó. Không xóa volume khi cần giữ dữ liệu.
+
+### 2. Khởi động backend và frontend
+
+Terminal thứ nhất, từ thư mục gốc:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\Start-Dev.ps1
+```
+
+Đợi log `Started EquipmentMaintenanceApplication`. Terminal thứ hai:
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+| Địa chỉ | Mục đích |
+| --- | --- |
+| http://127.0.0.1:5173 | Web đăng nhập và danh mục |
+| http://127.0.0.1:8080/swagger-ui.html | Swagger: xem và thử API |
+| http://127.0.0.1:8080/v3/api-docs | OpenAPI JSON |
+| http://127.0.0.1:8025 | Hộp thư thử đặt lại mật khẩu |
+
+Swagger bật trong profile `dev`, mặc định tắt ngoài dev. API nghiệp vụ vẫn yêu
+cầu JWT. Database rỗng được Flyway tạo bảng và dữ liệu mẫu; tài khoản legacy
+`admin_demo` không có mật khẩu đăng nhập mặc định.
+
+### 3. Chuẩn bị ba tài khoản thực hành trên máy mới
+
+Trong Swagger, mở **POST /api/auth/register → Try it out**, tạo lần lượt ba
+email `admin.demo@example.com`, `tech.demo@example.com`, `user.demo@example.com`.
+Mỗi lần gửi JSON với `email`, `password` do bạn chọn (8–72 ký tự, tối đa 72 byte
+UTF-8) và `fullName`. Không gửi `role`; đăng ký luôn tạo USER. Ví dụ cấu trúc:
+
+```json
+{
+  "email": "admin.demo@example.com",
+  "password": "THAY_BANG_MAT_KHAU_RIENG",
+  "fullName": "Admin demo"
+}
+```
+
+Email đã có thì dùng tài khoản hiện hữu hoặc đặt lại mật khẩu. Dùng quyền quản trị
+cơ sở dữ liệu để cấp vai trò cho đúng các tài khoản thực hành đã tạo:
+
+```powershell
+docker compose exec postgres psql -U maintenance -d maintenance_dev
+```
+
+```sql
+UPDATE maintenance.users SET role='ADMIN' WHERE email='admin.demo@example.com';
+UPDATE maintenance.users SET role='TECH' WHERE email='tech.demo@example.com';
+UPDATE maintenance.rooms
+SET manager_id=(SELECT id FROM maintenance.users WHERE email='tech.demo@example.com')
+WHERE code='LAB-A' AND EXISTS
+(SELECT 1 FROM maintenance.users WHERE email='tech.demo@example.com' AND role='TECH');
+SELECT email,role FROM maintenance.users
+WHERE email IN ('admin.demo@example.com','tech.demo@example.com','user.demo@example.com');
+```
+
+Ba câu UPDATE phải báo `UPDATE 1`; SELECT phải có đủ ba vai trò. Gõ `\q` để thoát.
+Máy đang dùng đã có tài khoản buổi 17 thì có thể dùng tiếp, không cần đăng ký lại.
+
+### 4. Đăng nhập và kiểm tra quyền
+
+Trên web, đăng nhập USER để xem danh mục/bảo hành; ADMIN hoặc TECH có menu
+**Chỉnh sửa thiết bị**. TECH chỉ lưu được thiết bị thuộc LAB-A được giao.
+Trên Swagger, gọi **POST /api/auth/login**, sao chép `accessToken` vào nút
+**Authorize** (chỉ dán token, không thêm chữ Bearer). Logout trong hộp Authorize
+trước khi đổi vai trò. Token có hạn 15 phút; web lưu trong bộ nhớ nên F5 cần đăng nhập lại.
+
+Import `docs/postman/Session20.postman_collection.json` vào Postman. Trong
+Variables điền ba cặp email/password đã chuẩn bị, giữ `managedRoom=LAB-A`,
+`outsideRoom=LAB-B`, `baseUrl=http://127.0.0.1:8080`. Run toàn bộ 01–19 theo thứ tự.
+Bộ demo tạo một thiết bị riêng, cập nhật và tra bảo hành, rồi xóa mềm ở cuối.
+Kỳ vọng **19 request, 23 assertion đạt**. 401/403/404 trong các request từ chối
+là kết quả đúng theo tên kiểm tra. Không export biến chứa mật khẩu/token lên Git.
+
+### 5. Kiểm thử tự động và xử lý lỗi
+
+```powershell
+cd backend
+.\mvnw.cmd package
+cd ..
+# Cài công cụ chạy collection lần đầu vào thư mục tạm:
+npm.cmd install --prefix "$env:TEMP/equipment-newman" --no-audit --no-fund newman@6.2.1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\Test-Session20.ps1 -NewmanPath "$env:TEMP/equipment-newman/node_modules/.bin/newman.cmd"
+```
+
+Script tạo database và ba tài khoản thử riêng; không cần tài khoản demo thật.
+Tự dọn database, backend thử và file biến chứa thông tin đăng nhập khi xong.
+Dùng cổng 18090; kết quả OpenAPI nằm ở `backend/target/session20-check/openapi.json`.
+
+- PowerShell chặn script: dùng câu lệnh `powershell -ExecutionPolicy Bypass -File ...`
+  như trên; không cần đổi chính sách toàn máy.
+- `no configuration file provided`: quay về thư mục chứa compose.yaml.
+- Không kết nối database: kiểm tra Docker Engine, `docker compose ps`, mật khẩu/cổng `.env`.
+- Cổng 8080/5173 đang dùng: kiểm tra ứng dụng đã chạy trước đó; không mở thêm bản trùng.
+- 401: đăng nhập lại, lấy token mới; 403: kiểm tra vai trò và phòng được giao.
+- 409 khi sửa: GET lại thiết bị lấy `version` mới rồi gửi PUT; không ghi đè mù.
+- Quên mật khẩu: dùng liên kết trên web và xem Mailpit; không có thư đến Gmail thật.
+
+Để dừng: Ctrl+C tại terminal frontend/backend, sau đó `docker compose stop`.
+Không dùng `docker compose down -v` nếu muốn giữ dữ liệu.
+
+[Demo và nghiệm thu buổi 20](docs/Buoi_20_Tai_lieu_API_va_moc_thang_1.md) ·
+[Backlog mốc tháng 1](docs/Backlog_Thang_1.md).
+
+## Nhật ký các buổi trước
+
+Các nội dung dưới đây ghi lại từng mốc lịch sử; hướng dẫn hiện hành nằm ở phần
+Bắt đầu nhanh bên trên (các API danh mục hiện đã yêu cầu đăng nhập).
+
+
 ## Cấu trúc
 
 - `frontend/` dành cho giao diện.
 - `backend/` chứa dự án Maven và Maven Wrapper.
-- `docs/` chứa báo cáo buổi 1 và buổi 2 hiện có.
+- `docs/` chứa báo cáo, hướng dẫn thực hành và các collection Postman.
 
 ## Môi trường buổi 3
 

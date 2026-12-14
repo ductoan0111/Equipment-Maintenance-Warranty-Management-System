@@ -1,0 +1,654 @@
+{
+  "info": {
+    "name": "Equipment Maintenance - Buổi 20 Mốc tháng 1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Chạy theo thứ tự với ADMIN/TECH/USER. Chuẩn bị 3 tài khoản và giao managedRoom cho TECH theo README. Điền email/password trong Variables. Tạo thiết bị thử riêng, xóa mềm cuối lượt. Không export token hoặc mật khẩu thật."
+  },
+  "variable": [
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "techEmail",
+      "value": ""
+    },
+    {
+      "key": "techPassword",
+      "value": ""
+    },
+    {
+      "key": "userEmail",
+      "value": ""
+    },
+    {
+      "key": "userPassword",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "techToken",
+      "value": ""
+    },
+    {
+      "key": "userToken",
+      "value": ""
+    },
+    {
+      "key": "assetId",
+      "value": ""
+    },
+    {
+      "key": "assetVersion",
+      "value": ""
+    },
+    {
+      "key": "assetCode",
+      "value": ""
+    },
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "managedRoom",
+      "value": "LAB-A"
+    },
+    {
+      "key": "outsideRoom",
+      "value": "LAB-B"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Đăng nhập ADMIN",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200)pm.collectionVariables.set('adminToken',pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Đăng nhập TECH",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{techEmail}}\",\n  \"password\": \"{{techPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200)pm.collectionVariables.set('techToken',pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Đăng nhập USER",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200)pm.collectionVariables.set('userToken',pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 OpenAPI tài liệu",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/v3/api-docs",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.test('Có auth, thiết bị, bảo hành',()=>{const p=pm.response.json().paths; pm.expect(p['/api/auth/login']).to.exist; pm.expect(p['/api/assets/{id}/warranty']).to.exist;});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 USER xem danh mục",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/assets",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 ADMIN tạo thiết bị thử",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/assets",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{assetCode}}\",\n  \"name\": \"Thiết bị thử quyền\",\n  \"roomCode\": \"{{managedRoom}}\",\n  \"status\": \"ACTIVE\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+              "if(pm.response.code===201){const a=pm.response.json();pm.collectionVariables.set('assetId',a.id);pm.collectionVariables.set('assetVersion',a.version);}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('assetCode','S20-'+pm.variables.replaceIn('{{$guid}}').slice(0,20));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 USER sửa bị 403",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{assetCode}}\",\n  \"name\": \"Tên đã sửa\",\n  \"roomCode\": \"{{managedRoom}}\",\n  \"status\": \"ACTIVE\",\n  \"version\": {{assetVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403',()=>pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 ADMIN sửa thành công",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{assetCode}}\",\n  \"name\": \"Tên đã sửa\",\n  \"roomCode\": \"{{managedRoom}}\",\n  \"status\": \"ACTIVE\",\n  \"version\": {{assetVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200)pm.collectionVariables.set('assetVersion',pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 TECH sửa phòng được giao",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{techToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{assetCode}}\",\n  \"name\": \"Tên đã sửa\",\n  \"roomCode\": \"{{managedRoom}}\",\n  \"status\": \"ACTIVE\",\n  \"version\": {{assetVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200)pm.collectionVariables.set('assetVersion',pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 TECH chuyển phòng khác bị 403",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{techToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{assetCode}}\",\n  \"name\": \"Tên đã sửa\",\n  \"roomCode\": \"{{outsideRoom}}\",\n  \"status\": \"ACTIVE\",\n  \"version\": {{assetVersion}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403',()=>pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 USER sửa bảo hành bị 403",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}/warranty",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vendor\": \"Demo\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403',()=>pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 TECH sửa bảo hành phòng được giao",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}/warranty",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{techToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vendor\": \"Demo\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 USER tra hồ sơ bảo hành",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}/warranty",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.test('Có hồ sơ bảo hành',()=>pm.expect(pm.response.json().hasProfile).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 USER tra chi tiết máy",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.test('Đúng thiết bị thử',()=>pm.expect(pm.response.json().code).to.eql(pm.collectionVariables.get('assetCode')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Danh sách lọc theo mã thử",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/assets?code={{assetCode}}&page=0&size=5&sort=code,asc",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.test('Có đúng máy thử',()=>pm.expect(pm.response.json().items.some(x=>x.id===pm.collectionVariables.get('assetId'))).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 TECH xóa bị 403",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{techToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403',()=>pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 ADMIN xóa mềm",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204',()=>pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Thiết bị đã xóa trả 404",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404',()=>pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Không token trả 401",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/assets",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401',()=>pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
