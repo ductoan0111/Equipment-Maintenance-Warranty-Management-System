@@ -2,6 +2,11 @@
 
 ## Bắt đầu nhanh — mốc buổi 20
 
+Buổi 21 đã bổ sung nền dữ liệu phiếu sự cố và SLA (HIGH 4 giờ, NORMAL 24 giờ).
+Xem [hướng dẫn buổi 21](docs/Buoi_21_Phieu_su_co_va_SLA.md) và chạy
+`powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\Test-Session21.ps1`
+để kiểm tra trên database tạm. API/form báo hỏng thuộc buổi 22.
+
 Ứng dụng gồm Vue 3/TypeScript, Spring Boot 4.2/Java 21, PostgreSQL 17 và hộp thư
 thử Mailpit. Đã có đăng nhập, phân quyền, đặt lại mật khẩu, danh mục thiết bị,
 lọc/phân trang, sửa thiết bị, xóa mềm và hồ sơ bảo hành.
