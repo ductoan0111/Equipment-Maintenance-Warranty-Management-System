@@ -1,5 +1,25 @@
 name: equipment-maintenance
 services:
+  backend:
+    profiles: [app]
+    image: eclipse-temurin:21-jre
+    working_dir: /app
+    command: [java, -jar, /app/app.jar, --spring.profiles.active=dev]
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/maintenance_dev
+      DB_USER: maintenance
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      SERVER_ADDRESS: 0.0.0.0
+      SPRING_MAIL_HOST: mailpit
+      ATTACHMENT_ROOT: /data/uploads
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./backend/target/equipment-maintenance-0.0.1-SNAPSHOT.jar:/app/app.jar:ro
+      - ./backend/data/ticket-images:/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
   mailpit:
     image: axllent/mailpit:v1.27.4
     ports:

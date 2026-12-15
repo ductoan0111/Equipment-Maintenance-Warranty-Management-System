@@ -14,6 +14,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler(org.springframework.web.multipart.support.MissingServletRequestPartException.class)
+    public ResponseEntity<?> missingFile(Exception exception) {
+        return ResponseEntity.badRequest().body(Map.of("message","Vui lòng chọn ảnh trong trường file."));
+    }
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<?> tooLarge(Exception exception) {
+        return ResponseEntity.status(413).body(Map.of("message","Ảnh vượt dung lượng cho phép (tối đa 5 MB)."));
+    }
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
     public ResponseEntity<?> forbidden(Exception exception) {
         return ResponseEntity.status(403).body(Map.of("message", "Bạn không có quyền thực hiện thao tác này trên tài nguyên được chọn."));

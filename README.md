@@ -2,6 +2,13 @@
 
 ## Bắt đầu nhanh — mốc buổi 20
 
+Buổi 23 thêm **Ảnh đính kèm** trong mỗi phiếu: PNG/JPEG tối đa 5 MB, xem ảnh
+theo quyền. Xem [hướng dẫn buổi 23](docs/Buoi_23_Anh_dinh_kem.md).
+Backend có thể chạy trong Docker bằng `docker compose --profile app up -d backend`
+sau khi đóng gói JAR; ảnh dùng bind volume `backend/data/ticket-images`.
+Khi backend Docker đang chạy ở 8080, không chạy thêm Start-Dev.ps1 cùng cổng;
+muốn chuyển về Java trên máy thì chạy `docker compose stop backend` trước.
+
 Buổi 22 đã có menu **Báo hỏng và phiếu của tôi**, API tạo phiếu và danh sách
 cá nhân. Xem [hướng dẫn buổi 22](docs/Buoi_22_Form_bao_hong.md), hoặc import
 `docs/postman/Session22.postman_collection.json` để thực hành.

@@ -81,6 +81,11 @@ public class OpenApiConfig {
                 responses.addApiResponse("404",error("Thiết bị không tồn tại hoặc đã xóa"));
                 responses.addApiResponse("409",error("Thiết bị không còn hoạt động, hãy tải lại danh sách"));
             }
+            if(path.contains("/attachments")) {
+                op.setSummary(method==PathItem.HttpMethod.POST?"Đính kèm ảnh vào phiếu":path.endsWith("/{id}")?"Xem ảnh theo quyền phiếu":"Danh sách ảnh của phiếu");
+                op.setDescription("JWT bắt buộc. Người báo, ADMIN hoặc TECH được giao phiếu có quyền. PNG/JPEG tối đa 5 MB, 20 triệu điểm ảnh, 10 ảnh mỗi phiếu. Tệp lưu riêng, không có URL công khai.");
+                if(method==PathItem.HttpMethod.POST){var ok=responses.remove("200");responses.addApiResponse("201",ok==null?new ApiResponse().description("Đã lưu ảnh"):ok);responses.addApiResponse("413",error("Ảnh vượt 5 MB"));}
+            }
         }));
         };
     }

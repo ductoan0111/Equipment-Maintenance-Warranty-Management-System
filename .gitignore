@@ -9,3 +9,5 @@ target/
 .vs/
 *.log
 ~$*
+backend/data/
+data/
