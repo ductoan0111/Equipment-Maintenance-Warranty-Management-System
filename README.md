@@ -2,6 +2,10 @@
 
 ## Bắt đầu nhanh — mốc buổi 20
 
+Buổi 24 có **Phân công phiếu** cho ADMIN và **Phiếu được giao** cho TECH,
+ghi kết quả khôi phục và lịch sử từng bước. Xem
+[hướng dẫn buổi 24](docs/Buoi_24_Phan_cong_va_chuyen_trang_thai.md).
+
 Buổi 23 thêm **Ảnh đính kèm** trong mỗi phiếu: PNG/JPEG tối đa 5 MB, xem ảnh
 theo quyền. Xem [hướng dẫn buổi 23](docs/Buoi_23_Anh_dinh_kem.md).
 Backend có thể chạy trong Docker bằng `docker compose --profile app up -d backend`

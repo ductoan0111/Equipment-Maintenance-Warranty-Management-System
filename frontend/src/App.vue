@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import PasswordReset from './components/PasswordReset.vue'
 import CatalogPage from './CatalogPage.vue'
 import TicketPage from './components/TicketPage.vue'
+import TicketWork from './components/TicketWork.vue'
 import { login, logout, session } from './auth/session'
 const { user, notice, revision } = session
 const route = ref(location.hash.slice(1) || '/assets')
@@ -41,6 +42,7 @@ onBeforeUnmount(() => { request?.abort(); window.removeEventListener('hashchange
       <a href="#/assets">Danh mục</a>
       <a href="#/tickets">Báo hỏng và phiếu của tôi</a>
       <a v-if="canManage" href="#/manage">Chỉnh sửa thiết bị</a>
+      <a v-if="canManage" href="#/work">{{user.role==='ADMIN'?'Phân công phiếu':'Phiếu được giao'}}</a>
       <span>{{ user.fullName }} · {{ user.role }}</span>
       <button @click="logout('Bạn đã đăng xuất.')">Đăng xuất</button>
     </nav>
@@ -60,9 +62,10 @@ onBeforeUnmount(() => { request?.abort(); window.removeEventListener('hashchange
       <p><a href="#/forgot-password">Quên mật khẩu?</a></p>
     </section>
   </main>
-  <main v-else-if="route === '/manage' && !canManage">
+  <main v-else-if="(route === '/manage' || route === '/work') && !canManage">
     <section class="panel denied" role="alert"><h1>Không đủ quyền truy cập</h1><p>Trang chỉnh sửa chỉ dành cho ADMIN và TECH.</p><a href="#/assets">Về danh mục</a></section>
   </main>
+  <TicketWork v-else-if="route === '/work' && canManage" :key="revision" />
   <TicketPage v-else-if="route === '/tickets'" :key="revision" />
   <CatalogPage v-else-if="route === '/assets' || route === '/manage'" :key="`${revision}-${route}`" :can-edit="route === '/manage' && canManage" />
   <main v-else><h1>Không tìm thấy trang</h1><a href="#/assets">Về danh mục</a></main>

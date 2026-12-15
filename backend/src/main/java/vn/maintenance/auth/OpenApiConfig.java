@@ -86,6 +86,15 @@ public class OpenApiConfig {
                 op.setDescription("JWT bắt buộc. Người báo, ADMIN hoặc TECH được giao phiếu có quyền. PNG/JPEG tối đa 5 MB, 20 triệu điểm ảnh, 10 ảnh mỗi phiếu. Tệp lưu riêng, không có URL công khai.");
                 if(method==PathItem.HttpMethod.POST){var ok=responses.remove("200");responses.addApiResponse("201",ok==null?new ApiResponse().description("Đã lưu ảnh"):ok);responses.addApiResponse("413",error("Ảnh vượt 5 MB"));}
             }
+            if(path.equals("/api/tickets/work")) {op.setSummary("Danh sách phiếu xử lý");op.setDescription("ADMIN xem mọi phiếu; TECH chỉ xem phiếu được giao. Phân trang page từ 0, size 1–50.");}
+            if(path.equals("/api/tickets/technicians")) {op.setSummary("Danh sách TECH để phân công");op.setDescription("Chỉ ADMIN; trả các kỹ thuật viên còn hoạt động.");}
+            if(path.endsWith("/events")) {op.setSummary("Lịch sử phiếu theo thứ tự sự kiện");op.setDescription("Người báo, ADMIN hoặc người được giao phiếu có quyền xem.");}
+            if(path.endsWith("/assignment")||path.endsWith("/start")||path.endsWith("/restore")) {
+                op.setSummary(path.endsWith("/assignment")?"ADMIN phân công phiếu cho TECH":path.endsWith("/start")?"TECH được giao bắt đầu sửa":"TECH ghi kết quả và khôi phục hoạt động");
+                op.setDescription("Bắt buộc gửi version hiện tại. Phân công chỉ khi NEW; bắt đầu NEW → IN_PROGRESS; khôi phục IN_PROGRESS → PENDING_CONFIRMATION, cần resolution. Ghi lịch sử cùng giao dịch; giữ nguyên due_at.");
+                responses.remove("200");responses.addApiResponse("204",new ApiResponse().description("Đã cập nhật và ghi lịch sử"));
+                responses.addApiResponse("409",error("Sai bước xử lý hoặc version cũ"));
+            }
         }));
         };
     }
