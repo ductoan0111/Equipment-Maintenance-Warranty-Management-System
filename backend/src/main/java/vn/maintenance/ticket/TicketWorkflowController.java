@@ -20,4 +20,8 @@ public class TicketWorkflowController {
     public void start(@PathVariable UUID id,@Valid @RequestBody Change input){service.transition(id,input.version(),null,false);}
     @PostMapping("/{id}/restore") @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     public void restore(@PathVariable UUID id,@Valid @RequestBody Change input){service.transition(id,input.version(),input.resolution(),true);}
+    @PostMapping("/{id}/warranty") @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void warranty(@PathVariable UUID id,@Valid @RequestBody Change input){service.warranty(id,input.version());}
+    @PostMapping("/{id}/close") @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void close(@PathVariable UUID id,@Valid @RequestBody Change input){service.close(id,input.version());}
 }

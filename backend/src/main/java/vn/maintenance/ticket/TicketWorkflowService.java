@@ -37,9 +37,10 @@ public class TicketWorkflowService {
         args.add(size);args.add(page*size);
         var items=db.queryForList("""
             SELECT t.id,t.asset_id,t.description,t.status,t.priority,t.version,t.due_at,
-                   t.assignee_id,t.resolution,t.restored_at,a.code AS asset_code,
+                   t.assignee_id,t.resolution,t.restored_at,t.repair_route,w.end_date AS warranty_end_date,w.vendor AS warranty_vendor,a.code AS asset_code,
                    u.full_name AS reporter_name,v.full_name AS assignee_name
             FROM maintenance.tickets t JOIN maintenance.assets a ON a.id=t.asset_id
+            LEFT JOIN maintenance.warranties w ON w.asset_id=a.id
             JOIN maintenance.users u ON u.id=t.reporter_id
             LEFT JOIN maintenance.users v ON v.id=t.assignee_id
             """+filter+" ORDER BY t.created_at DESC,t.id DESC LIMIT ? OFFSET ?",args.toArray());
@@ -94,17 +95,45 @@ public class TicketWorkflowService {
         var t=ticket(id,true);
         if(!actor().equals(t.get("assignee_id")))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Phiếu đã được giao cho người khác.");
         version(t,version);
-        String from=restore?"IN_PROGRESS":"NEW",to=restore?"PENDING_CONFIRMATION":"IN_PROGRESS";
-        if(!from.equals(t.get("status")))throw new ResponseStatusException(HttpStatus.CONFLICT,"Không thể chuyển trạng thái ở bước hiện tại.");
+        String from=restore?String.valueOf(t.get("status")):"NEW",to=restore?"PENDING_CONFIRMATION":"IN_PROGRESS";
+        if((restore && !Set.of("IN_PROGRESS","UNDER_WARRANTY").contains(from)) || !from.equals(t.get("status")))throw new ResponseStatusException(HttpStatus.CONFLICT,"Không thể chuyển trạng thái ở bước hiện tại.");
         if(assets.isEmpty()||assets.getFirst().get("deleted_at")!=null)throw new ResponseStatusException(HttpStatus.CONFLICT,"Thiết bị đã bị xóa.");
         if(restore && (resolution==null||resolution.isBlank()||resolution.strip().length()>4000))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Kết quả sửa bắt buộc, tối đa 4.000 ký tự.");
         Timestamp now=Timestamp.from(clock.instant());
         if(restore)db.update("UPDATE maintenance.tickets SET status=?,resolution=?,restored_at=?,version=version+1 WHERE id=?",to,resolution.strip(),now,id);
-        else db.update("UPDATE maintenance.tickets SET status=?,version=version+1 WHERE id=?",to,id);
+        else db.update("UPDATE maintenance.tickets SET status=?,repair_route='INTERNAL',version=version+1 WHERE id=?",to,id);
         String assetStatus=restore?"ACTIVE":"MAINTENANCE";
         if(restore && db.queryForObject("SELECT count(*) FROM maintenance.tickets WHERE asset_id=? AND id<>? AND status IN ('NEW','IN_PROGRESS','UNDER_WARRANTY')",Integer.class,t.get("asset_id"),id)>0)
             assetStatus="REPORTED";
         db.update("UPDATE maintenance.assets SET status=?,version=version+1,updated_at=? WHERE id=?",assetStatus,now,t.get("asset_id"));
         event(id,restore?"RESTORED":"STARTED",from,to,(UUID)t.get("assignee_id"),restore?resolution.strip():null,now);
+    }
+
+    @Transactional
+    @PreAuthorize("hasRole('TECH')")
+    public void warranty(UUID id,Long version){
+        var initial=ticket(id,false);
+        if(!actor().equals(initial.get("assignee_id")))throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        var assets=db.queryForList("SELECT id,deleted_at FROM maintenance.assets WHERE id=? FOR UPDATE",initial.get("asset_id"));
+        var t=ticket(id,true);version(t,version);
+        if(!actor().equals(t.get("assignee_id")))throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if(!"NEW".equals(t.get("status")) || assets.isEmpty() || assets.getFirst().get("deleted_at")!=null)throw new ResponseStatusException(HttpStatus.CONFLICT,"Phiếu hoặc thiết bị không hợp lệ.");
+        var rows=db.queryForList("SELECT end_date FROM maintenance.warranties WHERE asset_id=? FOR SHARE",t.get("asset_id"));
+        if(rows.isEmpty() || rows.getFirst().get("end_date")==null || ((java.sql.Date)rows.getFirst().get("end_date")).toLocalDate().isBefore(java.time.LocalDate.now(clock.withZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh")))))throw new ResponseStatusException(HttpStatus.CONFLICT,"Thiết bị không còn bảo hành hợp lệ.");
+        var now=Timestamp.from(clock.instant());
+        db.update("UPDATE maintenance.tickets SET status='UNDER_WARRANTY',repair_route='WARRANTY',version=version+1 WHERE id=?",id);
+        db.update("UPDATE maintenance.assets SET status='MAINTENANCE',version=version+1,updated_at=? WHERE id=?",now,t.get("asset_id"));
+        event(id,"SENT_WARRANTY","NEW","UNDER_WARRANTY",actor(),"Gửi bảo hành",now);
+    }
+    @Transactional
+    @PreAuthorize("hasAnyRole('USER','TECH','ADMIN')")
+    public void close(UUID id,Long version){
+        var t=ticket(id,true);
+        if(!actor().equals(t.get("reporter_id")))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Chỉ người báo xác nhận đóng phiếu.");
+        version(t,version);
+        if(!"PENDING_CONFIRMATION".equals(t.get("status")))throw new ResponseStatusException(HttpStatus.CONFLICT,"Phiếu chưa chờ xác nhận.");
+        var now=Timestamp.from(clock.instant());
+        db.update("UPDATE maintenance.tickets SET status='CLOSED',closed_at=?,closed_by=?,version=version+1 WHERE id=?",now,actor(),id);
+        event(id,"CLOSED","PENDING_CONFIRMATION","CLOSED",(UUID)t.get("assignee_id"),"Người báo xác nhận hoạt động bình thường",now);
     }
 }

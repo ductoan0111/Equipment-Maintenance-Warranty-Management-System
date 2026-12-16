@@ -5,7 +5,7 @@ const props=defineProps<{ticketId:string}>()
 interface Event {sequence_no:number;event_type:string;actor_name:string;assignee_name:string|null;occurred_at:string;note:string|null}
 const events=ref<Event[]>([]),error=ref(''),busy=ref(false)
 const controller=new AbortController()
-const labels:Record<string,string>={CREATED:'Tạo phiếu',ASSIGNED:'Phân công',STARTED:'Bắt đầu sửa',RESTORED:'Khôi phục hoạt động'}
+const labels:Record<string,string>={SENT_WARRANTY:'Gửi bảo hành',CLOSED:'Xác nhận đóng phiếu',CREATED:'Tạo phiếu',ASSIGNED:'Phân công',STARTED:'Bắt đầu sửa',RESTORED:'Khôi phục hoạt động'}
 async function load(){busy.value=true;error.value='';try{const r=await apiFetch(`/api/tickets/${props.ticketId}/events`,{signal:controller.signal});const data=await r.json();if(!r.ok)throw Error(data.message);events.value=data}catch(e){if(!controller.signal.aborted)error.value=e instanceof Error?e.message:'Không tải được lịch sử'}finally{busy.value=false}}
 onBeforeUnmount(()=>controller.abort())
 </script>

@@ -34,4 +34,5 @@ public class TicketEntity {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getDueAt() { return dueAt; }
     public Instant getRestoredAt() { return restoredAt; }
+public Long getVersion(){return version;}
 }

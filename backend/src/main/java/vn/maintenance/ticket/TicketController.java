@@ -19,9 +19,9 @@ public class TicketController {
         public CreateTicket { description=description==null?null:description.strip(); }
     }
     public record TicketView(UUID id, UUID assetId, UUID reporterId, String description,
-                             TicketPriority priority, TicketStatus status, Instant createdAt, Instant dueAt) {
+                             TicketPriority priority, TicketStatus status, Instant createdAt, Instant dueAt, long version) {
         static TicketView from(TicketEntity t) {
-            return new TicketView(t.getId(),t.getAssetId(),t.getReporterId(),t.getDescription(),t.getPriority(),t.getStatus(),t.getCreatedAt(),t.getDueAt());
+            return new TicketView(t.getId(),t.getAssetId(),t.getReporterId(),t.getDescription(),t.getPriority(),t.getStatus(),t.getCreatedAt(),t.getDueAt(),t.getVersion());
         }
     }
     public record TicketPage(List<TicketView> items,int page,int size,long totalElements,int totalPages) {}

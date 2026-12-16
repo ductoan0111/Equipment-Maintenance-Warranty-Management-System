@@ -2,9 +2,10 @@
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { apiFetch } from '../auth/session'
 import TicketAttachments from './TicketAttachments.vue'
+import TicketClose from './TicketClose.vue'
 import TicketHistory from './TicketHistory.vue'
 interface Asset { id: string; code: string; name: string }
-interface Ticket { id: string; assetId: string; description: string; priority: string; status: string; dueAt: string; createdAt: string }
+interface Ticket { version:number; id: string; assetId: string; description: string; priority: string; status: string; dueAt: string; createdAt: string }
 const assets = ref<Asset[]>([]), tickets = ref<Ticket[]>([])
 const search = ref(''), assetId = ref(''), description = ref(''), priority = ref('NORMAL')
 const error = ref(''), listError = ref(''), assetError = ref(''), success = ref('')
@@ -87,7 +88,7 @@ onBeforeUnmount(() => { lifetime.abort(); searchRequest?.abort(); listRequest?.a
         <p class="ticket-description">{{ ticket.description }}</p>
         <dl><dt>Trạng thái</dt><dd>{{ labels[ticket.status] || ticket.status }}</dd><dt>Ưu tiên</dt><dd>{{ ticket.priority === 'HIGH' ? 'Cao' : 'Bình thường' }}</dd><dt>Ngày tạo</dt><dd>{{ date(ticket.createdAt) }}</dd><dt>Hạn xử lý</dt><dd>{{ date(ticket.dueAt) }}</dd></dl>
         <TicketAttachments :ticket-id="ticket.id" />
-        <TicketHistory :ticket-id="ticket.id" />
+        <TicketHistory :ticket-id="ticket.id" /><TicketClose v-if="ticket.status==='PENDING_CONFIRMATION'" :ticket-id="ticket.id" :version="ticket.version" @closed="load" />
       </article>
       <div v-if="totalPages > 1" class="ticket-heading"><button :disabled="loading || page === 0" @click="changePage(-1)">Trang trước</button><span>Trang {{ page + 1 }} / {{ totalPages }}</span><button :disabled="loading || page + 1 >= totalPages" @click="changePage(1)">Trang sau</button></div>
     </section>
