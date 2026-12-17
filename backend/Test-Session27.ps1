@@ -80,18 +80,19 @@ try {
     $ticket=Request POST '/tickets' 201 @{assetId='30000000-0000-0000-0000-000000000010';description='Replace RAM';priority='NORMAL'} $tokens.user
     $tid=$ticket.id
     $null=Request PUT "/tickets/$tid/assignment" 204 @{assigneeId=$users.tech.id;version=0} $tokens.admin
-    $body=@{partId=$pid27;quantity=1;note='Replace faulty RAM'}
+    $body=@{requestId=[guid]::NewGuid().ToString();partId=$pid27;quantity=1;note='Replace faulty RAM'}
     $null=Request POST "/tickets/$tid/parts" 409 $body $tokens.tech
     $null=Request POST "/tickets/$tid/start" 204 @{version=1} $tokens.tech
     $null=Request POST "/tickets/$tid/parts" 403 $body $tokens.other
     $null=Request POST "/tickets/$tid/parts" 403 $body $tokens.user
-    $null=Request POST "/tickets/$tid/parts" 400 @{partId=$pid27;quantity=0} $tokens.tech
+    $null=Request POST "/tickets/$tid/parts" 400 @{requestId=[guid]::NewGuid().ToString();partId=$pid27;quantity=0} $tokens.tech
     Check ((Query "SELECT stock FROM maintenance.parts WHERE id='$pid27';") -eq '5') 'Wrong state rights and quantity leave stock unchanged'
     $result=Request POST "/tickets/$tid/parts" 201 $body $tokens.tech
     Check ($result.remainingStock -eq 4 -and (Query "SELECT stock FROM maintenance.parts WHERE id='$pid27';") -eq '4') 'Issue one from five leaves four'
     Check ((Query "SELECT count(*) FROM maintenance.part_replacements r JOIN maintenance.stock_movements m ON m.id=r.movement_id WHERE r.ticket_id='$tid' AND m.movement_type='OUT' AND m.quantity=1 AND m.unit_price=350000 AND m.actor_id='$($users.tech.id)' AND m.occurred_at IS NOT NULL;") -eq '1') 'Movement and replacement recorded with actor time and price'
-    $null=Request POST "/tickets/$tid/parts" 409 @{partId=$pid27;quantity=6} $tokens.tech
+    $null=Request POST "/tickets/$tid/parts" 409 @{requestId=[guid]::NewGuid().ToString();partId=$pid27;quantity=6} $tokens.tech
     Check ((Query "SELECT stock FROM maintenance.parts WHERE id='$pid27';") -eq '4' -and (Query "SELECT count(*) FROM maintenance.stock_movements WHERE movement_type='OUT';") -eq '1' -and (Query "SELECT count(*) FROM maintenance.part_replacements;") -eq '1') 'Insufficient stock changes neither stock nor movement nor replacement'
+    $body.requestId=[guid]::NewGuid().ToString()
     $null=Query "ALTER TABLE maintenance.part_replacements ADD CONSTRAINT test_fail CHECK(false) NOT VALID;"
     $null=Request POST "/tickets/$tid/parts" 400 $body $tokens.tech
     Check ((Query "SELECT stock FROM maintenance.parts WHERE id='$pid27';") -eq '4' -and (Query "SELECT count(*) FROM maintenance.stock_movements WHERE movement_type='OUT';") -eq '1') 'Failure writing replacement rolls back stock and movement'

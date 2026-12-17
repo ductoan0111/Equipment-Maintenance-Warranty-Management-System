@@ -19,12 +19,22 @@ public class PartIssueService {
     public PartIssueService(JdbcTemplate db,Clock clock){this.db=db;this.clock=clock;}
     @Transactional
     @PreAuthorize("hasRole('TECH')")
-    public Map<String,Object> issue(UUID ticketId,UUID partId,int quantity,String note){
+    public Map<String,Object> issue(UUID ticketId,UUID partId,int quantity,String note,UUID requestId){
         UUID actor=UUID.fromString(SecurityContextHolder.getContext().getAuthentication().getName());
+        if(requestId==null)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Cần requestId.");
+        // Transaction-scoped lock serializes retries across server instances, including different tickets.
+        db.queryForList("SELECT pg_advisory_xact_lock(hashtextextended(?,0))",requestId.toString());
         var tickets=db.queryForList("SELECT assignee_id,status FROM maintenance.tickets WHERE id=? FOR UPDATE",ticketId);
         if(tickets.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy phiếu.");
         var ticket=tickets.getFirst();
         if(!actor.equals(ticket.get("assignee_id")))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Phiếu chưa được giao cho bạn.");
+        var previous=db.queryForList("SELECT * FROM maintenance.issue_requests WHERE request_id=?",requestId);
+        if(!previous.isEmpty()){
+            var p=previous.getFirst();
+            if(!actor.equals(p.get("actor_id")) || !ticketId.equals(p.get("ticket_id")) || !partId.equals(p.get("part_id")) || quantity!=((Number)p.get("quantity")).intValue() || !Objects.equals(note,p.get("note")))
+                throw new ResponseStatusException(HttpStatus.CONFLICT,"requestId đã dùng với nội dung khác.");
+            return Map.of("id",p.get("replacement_id"),"movementId",p.get("movement_id"),"remainingStock",p.get("remaining_stock"),"unitPrice",p.get("unit_price"));
+        }
         if(!"IN_PROGRESS".equals(ticket.get("status")))throw new ResponseStatusException(HttpStatus.CONFLICT,"Chỉ xuất linh kiện cho phiếu đang sửa nội bộ.");
         if(quantity<1||quantity>1000000)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Số lượng không hợp lệ.");
         var parts=db.queryForList("SELECT stock FROM maintenance.parts WHERE id=? FOR UPDATE",partId);
@@ -39,6 +49,7 @@ public class PartIssueService {
         db.update("UPDATE maintenance.parts SET stock=stock-? WHERE id=?",quantity,partId);
         db.update("INSERT INTO maintenance.stock_movements(id,part_id,movement_type,quantity,unit_price,actor_id,occurred_at,note) VALUES(?,?,'OUT',?,?,?,?,?)",movement,partId,quantity,prices.getFirst(),actor,now,note);
         db.update("INSERT INTO maintenance.part_replacements(id,ticket_id,movement_id) VALUES(?,?,?)",replacement,ticketId,movement);
+        db.update("INSERT INTO maintenance.issue_requests(request_id,actor_id,ticket_id,part_id,quantity,note,replacement_id,movement_id,remaining_stock,unit_price) VALUES(?,?,?,?,?,?,?,?,?,?)",requestId,actor,ticketId,partId,quantity,note,replacement,movement,stock-quantity,prices.getFirst());
         return Map.of("id",replacement,"movementId",movement,"remainingStock",stock-quantity,"unitPrice",prices.getFirst());
     }
     @Transactional(readOnly=true)
