@@ -88,6 +88,12 @@ public class OpenApiConfig {
             }
             if(path.equals("/api/tickets/work")) {op.setSummary("Danh sách phiếu xử lý");op.setDescription("ADMIN xem mọi phiếu; TECH chỉ xem phiếu được giao. Phân trang page từ 0, size 1–50.");}
             if(path.equals("/api/tickets/technicians")) {op.setSummary("Danh sách TECH để phân công");op.setDescription("Chỉ ADMIN; trả các kỹ thuật viên còn hoạt động.");}
+            if(path.equals("/api/tickets/{ticketId}/parts")) {
+                op.setSummary(method == PathItem.HttpMethod.POST ? "Xuất linh kiện cho phiếu sửa" : "Nhật ký thay linh kiện của phiếu");
+                op.setDescription("TECH được giao chỉ xuất khi IN_PROGRESS. Body: partId, quantity 1–1000000, note tối đa 1000 ký tự. Đơn giá lấy từ lần nhập gần nhất. Trừ tồn, chứng từ và nhật ký cùng transaction. GET dành cho ADMIN, người báo hoặc TECH được giao.");
+                if(method == PathItem.HttpMethod.POST) {responses.remove("200");responses.addApiResponse("201",new ApiResponse().description("Đã xuất kho và ghi nhật ký"));}
+                responses.addApiResponse("409",error("Thiếu tồn hoặc phiếu không đang sửa"));
+            }
             if(path.endsWith("/events")) {op.setSummary("Lịch sử phiếu theo thứ tự sự kiện");op.setDescription("Người báo, ADMIN hoặc người được giao phiếu có quyền xem.");}
             if(path.endsWith("/assignment")||path.endsWith("/start")||path.endsWith("/restore")) {
                 op.setSummary(path.endsWith("/assignment")?"ADMIN phân công phiếu cho TECH":path.endsWith("/start")?"TECH được giao bắt đầu sửa":"TECH ghi kết quả và khôi phục hoạt động");
