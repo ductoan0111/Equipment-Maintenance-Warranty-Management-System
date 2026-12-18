@@ -53,6 +53,28 @@ public class PartIssueService {
         return Map.of("id",replacement,"movementId",movement,"remainingStock",stock-quantity,"unitPrice",prices.getFirst());
     }
     @Transactional(readOnly=true)
+    @PreAuthorize("hasAnyRole('TECH','ADMIN')")
+    public Map<String,Object> assetCosts(UUID ticketId){
+        var auth=SecurityContextHolder.getContext().getAuthentication();
+        UUID actor=UUID.fromString(auth.getName());
+        boolean admin=auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_ADMIN"));
+        var tickets=db.queryForList("SELECT asset_id,assignee_id FROM maintenance.tickets WHERE id=?",ticketId);
+        if(tickets.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        var ticket=tickets.getFirst();
+        if(!admin&&!actor.equals(ticket.get("assignee_id")))throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        var args=new ArrayList<Object>();args.add(ticket.get("asset_id"));if(!admin)args.add(actor);
+        var rows=db.queryForList("""
+            SELECT r.id,t.id AS ticket_id,p.code,p.name,m.quantity,m.unit_price,
+                   m.quantity*m.unit_price AS line_total,m.occurred_at,m.note
+            FROM maintenance.part_replacements r JOIN maintenance.tickets t ON t.id=r.ticket_id
+            JOIN maintenance.stock_movements m ON m.id=r.movement_id
+            JOIN maintenance.parts p ON p.id=m.part_id
+            WHERE t.asset_id=?
+            """+(admin?"":" AND t.assignee_id=?")+" ORDER BY m.occurred_at,r.id",args.toArray());
+        BigDecimal total=rows.stream().map(r->(BigDecimal)r.get("line_total")).reduce(BigDecimal.ZERO,BigDecimal::add);
+        return Map.of("assetId",ticket.get("asset_id"),"scope",admin?"ALL":"ASSIGNED","items",rows,"totalCost",total);
+    }
+    @Transactional(readOnly=true)
     @PreAuthorize("hasAnyRole('USER','TECH','ADMIN')")
     public List<Map<String,Object>> history(UUID ticketId){
         var auth=SecurityContextHolder.getContext().getAuthentication();

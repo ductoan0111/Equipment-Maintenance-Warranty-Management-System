@@ -15,4 +15,6 @@ public class PartIssueController {
     public Map<String,Object> issue(@PathVariable UUID ticketId,@Valid @RequestBody Issue input){return service.issue(ticketId,input.partId(),input.quantity(),input.note(),input.requestId());}
     @GetMapping
     public List<Map<String,Object>> history(@PathVariable UUID ticketId){return service.history(ticketId);}
+    @GetMapping("/asset-costs")
+    public Map<String,Object> costs(@PathVariable UUID ticketId){return service.assetCosts(ticketId);}
 }

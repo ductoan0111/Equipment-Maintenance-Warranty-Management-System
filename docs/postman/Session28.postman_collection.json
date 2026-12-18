@@ -1,0 +1,323 @@
+{
+  "info": {
+    "name": "Equipment Maintenance - Buổi 28 Chống xuất kho trùng",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Chuẩn bị phiếu IN_PROGRESS giao đúng TECH; linh kiện có tồn >=1. Điền techEmail, techPassword, ticketId. Chạy 01–08 theo thứ tự. Bước 03 xuất thật 1 linh kiện. Giữ requestId khi gửi lại. Không dùng {{$guid}} trực tiếp trong body vì mỗi Send sẽ tạo yêu cầu mới. Kiểm thử đồng thời: backend/Test-Session28.ps1."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080",
+      "type": "string"
+    },
+    {
+      "key": "techEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "techPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ticketId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "partCode",
+      "value": "RAMTEST",
+      "type": "string"
+    },
+    {
+      "key": "partsPage",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "partId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "requestId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Đăng nhập TECH",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{techEmail}}\",\n  \"password\": \"{{techPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"token\", pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Tìm RAM và lưu tồn trước khi xuất",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/parts?page={{partsPage}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              " const p = pm.response.json().items.find(p => p.code === pm.variables.get('partCode'));",
+              " pm.test('Tìm thấy linh kiện và tồn ít nhất 1', () => { pm.expect(p).to.exist; pm.expect(p.stock).to.be.at.least(1); });",
+              " if (p) { pm.collectionVariables.set('partId', p.id); pm.collectionVariables.set('stockBefore', p.stock); }",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Xuất 1 RAM — tự tạo requestId nếu trống",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/parts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"partId\": \"{{partId}}\",\n  \"quantity\": 1,\n  \"note\": \"Thu xuat RAM buoi 28\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('ticketId') || !pm.variables.get('partId')) { pm.execution.skipRequest(); throw new Error('Điền ticketId và chạy bước 02 trước.'); }",
+              "if (!pm.collectionVariables.get('requestId')) pm.collectionVariables.set('requestId', pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              " const r = pm.response.json();",
+              " pm.test('Trừ đúng 1 linh kiện', () => pm.expect(r.remainingStock).to.eql(Number(pm.variables.get('stockBefore')) - 1));",
+              " pm.collectionVariables.set('originalResult', JSON.stringify(r));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Gửi lại cùng yêu cầu — không trừ thêm",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/parts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"partId\": \"{{partId}}\",\n  \"quantity\": 1,\n  \"note\": \"Thu xuat RAM buoi 28\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.test('Toàn bộ kết quả giống lần đầu', () => pm.expect(pm.response.json()).to.deep.eql(JSON.parse(pm.collectionVariables.get('originalResult'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Cùng requestId nhưng đổi số lượng — 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/parts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"partId\": \"{{partId}}\",\n  \"quantity\": 2,\n  \"note\": \"Thu xuat RAM buoi 28\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Thiếu requestId — 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/parts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"partId\": \"{{partId}}\",\n  \"quantity\": 1,\n  \"note\": \"Thu xuat RAM buoi 28\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Tồn chỉ giảm 1 sau các lần gửi",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/parts?page={{partsPage}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.test('Tồn không bị trừ thêm', () => {",
+              " const p = pm.response.json().items.find(p => p.id === pm.variables.get('partId'));",
+              " pm.expect(p).to.exist;",
+              " pm.expect(p.stock).to.eql(Number(pm.variables.get('stockBefore')) - 1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Chỉ có một nhật ký cho lần xuất này",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/parts"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.test('Chứng từ xuất chỉ xuất hiện một lần', () => {",
+              " const original = JSON.parse(pm.collectionVariables.get('originalResult'));",
+              " const rows = pm.response.json().filter(r => r.movement_id === original.movementId);",
+              " pm.expect(rows.length).to.eql(1); pm.expect(rows[0].quantity).to.eql(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
