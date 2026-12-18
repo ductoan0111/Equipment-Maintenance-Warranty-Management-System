@@ -1,0 +1,952 @@
+{
+  "info": {
+    "name": "Equipment Maintenance - Buổi 30 Nghiệm thu PC-012",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Điền USER/ADMIN/TECH rồi chạy Runner theo thứ tự. Tạo RAM riêng, nhập 5, sửa PC-012, đóng phiếu. Dữ liệu thật được thay đổi; PC-012 phải ACTIVE. Dừng khi lỗi, không gửi lại bước nhập kho."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "userEmail",
+      "value": ""
+    },
+    {
+      "key": "userPassword",
+      "value": ""
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "techEmail",
+      "value": ""
+    },
+    {
+      "key": "techPassword",
+      "value": ""
+    },
+    {
+      "key": "assetCode",
+      "value": "PC-012"
+    },
+    {
+      "key": "partsPage",
+      "value": "0"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Đăng nhập USER",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "['ticketId','partId','assetId','originalResult'].forEach(k=>pm.collectionVariables.unset(k));pm.collectionVariables.set('partCode','000-S30-'+pm.variables.replaceIn('{{$guid}}').slice(0,8));['requestId','shortageId'].forEach(k=>pm.collectionVariables.set(k,pm.variables.replaceIn('{{$guid}}')));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200){",
+              "const d=pm.response.json();check('Đúng vai trò',()=>pm.expect(d.user.role).to.eql('USER'));pm.collectionVariables.set('userToken',d.accessToken);pm.collectionVariables.set('userId',d.user.id);",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Đăng nhập ADMIN",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200){",
+              "const d=pm.response.json();check('Đúng vai trò',()=>pm.expect(d.user.role).to.eql('ADMIN'));pm.collectionVariables.set('adminToken',d.accessToken);pm.collectionVariables.set('adminId',d.user.id);",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Đăng nhập TECH",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{techEmail}}\",\n  \"password\": \"{{techPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200){",
+              "const d=pm.response.json();check('Đúng vai trò',()=>pm.expect(d.user.role).to.eql('TECH'));pm.collectionVariables.set('techToken',d.accessToken);pm.collectionVariables.set('techId',d.user.id);",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Tìm PC-012 ACTIVE",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/assets?code={{assetCode}}&size=100",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{userToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200){",
+              "const a=pm.response.json().items.find(a=>a.code===pm.variables.get('assetCode'));check('Máy ACTIVE',()=>{pm.expect(a).to.exist;pm.expect(a.status).to.eql('ACTIVE');});if(a)pm.collectionVariables.set('assetId',a.id);",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Tạo RAM thử riêng",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/parts",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{partCode}}\",\n  \"name\": \"RAM nghiệm thu buổi 30\",\n  \"unit\": \"thanh\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 201',()=>pm.response.to.have.status(201));",
+              "if(pm.response.code===201){",
+              "pm.collectionVariables.set('partId',pm.response.json().id);",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Nhập 5 RAM — chỉ chạy một lần",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/parts/{{partId}}/receipts",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantity\": 5,\n  \"unitPrice\": 100000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 201',()=>pm.response.to.have.status(201));",
+              "if(pm.response.code===201){",
+              "",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Tồn trước bằng 5",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/parts?page={{partsPage}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200){",
+              "const p=pm.response.json().items.find(p=>p.id===pm.variables.get('partId'));check('Tồn bằng 5',()=>{pm.expect(p,'Chọn partsPage đúng').to.exist;pm.expect(p.stock).to.eql(5);});",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 USER báo hỏng",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tickets",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{userToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assetId\": \"{{assetId}}\",\n  \"description\": \"PC-012 lỗi RAM - buổi 30\",\n  \"priority\": \"NORMAL\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 201',()=>pm.response.to.have.status(201));",
+              "if(pm.response.code===201){",
+              "const d=pm.response.json();pm.collectionVariables.set('ticketId',d.id);check('NEW',()=>pm.expect(d.status).to.eql('NEW'));",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 ADMIN giao TECH",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/assignment",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeId\": \"{{techId}}\",\n  \"version\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 204',()=>pm.response.to.have.status(204));",
+              "if(pm.response.code===204){",
+              "",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 TECH bắt đầu sửa",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/start",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 204',()=>pm.response.to.have.status(204));",
+              "if(pm.response.code===204){",
+              "",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Xuất 6 — thiếu hàng",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/parts",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{shortageId}}\",\n  \"partId\": \"{{partId}}\",\n  \"quantity\": 6\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 409',()=>pm.response.to.have.status(409));",
+              "if(pm.response.code===409){",
+              "",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Tồn vẫn 5",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/parts?page={{partsPage}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200){",
+              "const p=pm.response.json().items.find(p=>p.id===pm.variables.get('partId'));check('Tồn bằng 5',()=>{pm.expect(p,'Chọn partsPage đúng').to.exist;pm.expect(p.stock).to.eql(5);});",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Xuất 1 RAM",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/parts",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"partId\": \"{{partId}}\",\n  \"quantity\": 1,\n  \"note\": \"Thay RAM PC-012\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 201',()=>pm.response.to.have.status(201));",
+              "if(pm.response.code===201){",
+              "const d=pm.response.json();pm.collectionVariables.set('originalResult',JSON.stringify(d));check('Còn 4',()=>pm.expect(d.remainingStock).to.eql(4));",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Gửi lại cùng yêu cầu",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/parts",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"partId\": \"{{partId}}\",\n  \"quantity\": 1,\n  \"note\": \"Thay RAM PC-012\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 201',()=>pm.response.to.have.status(201));",
+              "if(pm.response.code===201){",
+              "check('Giữ nguyên kết quả',()=>pm.expect(pm.response.json()).to.deep.eql(JSON.parse(pm.variables.get('originalResult'))));",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Tồn sau bằng 4",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/parts?page={{partsPage}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200){",
+              "const p=pm.response.json().items.find(p=>p.id===pm.variables.get('partId'));check('Tồn bằng 4',()=>{pm.expect(p,'Chọn partsPage đúng').to.exist;pm.expect(p.stock).to.eql(4);});",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 TECH khôi phục",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/restore",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 2,\n  \"resolution\": \"Thay RAM, kiểm tra khởi động thành công\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 204',()=>pm.response.to.have.status(204));",
+              "if(pm.response.code===204){",
+              "",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 USER đóng phiếu",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/close",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{userToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 204',()=>pm.response.to.have.status(204));",
+              "if(pm.response.code===204){",
+              "",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Lịch sử đến CLOSED",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/events",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{userToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200){",
+              "check('Đủ năm sự kiện',()=>pm.expect(pm.response.json().map(e=>e.event_type)).to.deep.eql(['CREATED','ASSIGNED','STARTED','RESTORED','CLOSED']));",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 PC-012 hoạt động",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/assets/{{assetId}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{userToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200){",
+              "check('ACTIVE',()=>pm.expect(pm.response.json().status).to.eql('ACTIVE'));",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Một lần thay RAM",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/parts",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200){",
+              "const r=pm.response.json();check('Một lần thay giá 100000',()=>{pm.expect(r.length).to.eql(1);pm.expect(r[0].quantity).to.eql(1);pm.expect(Number(r[0].unit_price)).to.eql(100000);});",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 Chi phí và lịch sử máy",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/parts/asset-costs",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let failures=0;",
+              "function check(n,f){pm.test(n,()=>{try{f();}catch(e){failures++;throw e;}});}",
+              "check('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200){",
+              "const d=pm.response.json();const rows=d.items.filter(r=>r.ticket_id===pm.variables.get('ticketId'));check('Phiếu mới 100000',()=>{pm.expect(rows.length).to.eql(1);pm.expect(Number(rows[0].line_total)).to.eql(100000);});check('Tổng đúng toàn bộ lịch sử',()=>pm.expect(Number(d.totalCost)).to.be.closeTo(d.items.reduce((s,r)=>s+Number(r.line_total),0),0.005));",
+              "}",
+              "if(failures)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

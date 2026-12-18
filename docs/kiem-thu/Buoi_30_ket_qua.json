@@ -1,0 +1,164 @@
+﻿{
+    "session":  30,
+    "executedAt":  "2026-12-18T09:36:14.4486061Z",
+    "environment":  "isolated temporary database, removed after test",
+    "assetCode":  "PC-012",
+    "assetId":  "30000000-0000-0000-0000-000000000012",
+    "ticketId":  "a0a9f10a-d46c-4fc6-8842-b5359537aa7e",
+    "partId":  "bdc63db7-ce5e-4288-af73-f09c18ef0bee",
+    "requestId":  "ab945766-2bcb-49f1-abb0-797fdcf8c667",
+    "stockBefore":  5,
+    "stockAfter":  4,
+    "finalTicketStatus":  "CLOSED",
+    "finalAssetStatus":  "ACTIVE",
+    "issue":  {
+                  "id":  "3d78b319-5ee9-4c08-b08a-1beac708388f",
+                  "movementId":  "21754d8e-0cbb-4c4c-ac06-c61249cac3c5",
+                  "remainingStock":  4,
+                  "unitPrice":  100000.00
+              },
+    "replacementHistory":  [
+                               {
+                                   "id":  "3d78b319-5ee9-4c08-b08a-1beac708388f",
+                                   "movement_id":  "21754d8e-0cbb-4c4c-ac06-c61249cac3c5",
+                                   "code":  "RAM30",
+                                   "name":  "RAM acceptance",
+                                   "quantity":  1,
+                                   "unit_price":  100000.00,
+                                   "actor_id":  "1dce5801-a226-4fd9-819f-e162fa2b4772",
+                                   "occurred_at":  "2026-12-18T09:36:10.859Z",
+                                   "note":  "Replace PC-012 RAM"
+                               }
+                           ],
+    "events":  [
+                   {
+                       "sequence_no":  1,
+                       "event_type":  "CREATED",
+                       "from_status":  null,
+                       "to_status":  "NEW",
+                       "occurred_at":  "2026-12-18T09:36:07.711Z",
+                       "note":  null,
+                       "actor_id":  "9b0d5679-4259-4527-938d-d2084df63d84",
+                       "actor_name":  "Session30 user",
+                       "assignee_id":  null,
+                       "assignee_name":  null
+                   },
+                   {
+                       "sequence_no":  2,
+                       "event_type":  "ASSIGNED",
+                       "from_status":  "NEW",
+                       "to_status":  "NEW",
+                       "occurred_at":  "2026-12-18T09:36:08.240Z",
+                       "note":  null,
+                       "actor_id":  "d268eecd-0ed5-402a-a18c-551b28448917",
+                       "actor_name":  "Session30 admin",
+                       "assignee_id":  "1dce5801-a226-4fd9-819f-e162fa2b4772",
+                       "assignee_name":  "Session30 tech"
+                   },
+                   {
+                       "sequence_no":  3,
+                       "event_type":  "STARTED",
+                       "from_status":  "NEW",
+                       "to_status":  "IN_PROGRESS",
+                       "occurred_at":  "2026-12-18T09:36:08.306Z",
+                       "note":  null,
+                       "actor_id":  "1dce5801-a226-4fd9-819f-e162fa2b4772",
+                       "actor_name":  "Session30 tech",
+                       "assignee_id":  "1dce5801-a226-4fd9-819f-e162fa2b4772",
+                       "assignee_name":  "Session30 tech"
+                   },
+                   {
+                       "sequence_no":  4,
+                       "event_type":  "RESTORED",
+                       "from_status":  "IN_PROGRESS",
+                       "to_status":  "PENDING_CONFIRMATION",
+                       "occurred_at":  "2026-12-18T09:36:12.915Z",
+                       "note":  "Replaced RAM and tested boot successfully",
+                       "actor_id":  "1dce5801-a226-4fd9-819f-e162fa2b4772",
+                       "actor_name":  "Session30 tech",
+                       "assignee_id":  "1dce5801-a226-4fd9-819f-e162fa2b4772",
+                       "assignee_name":  "Session30 tech"
+                   },
+                   {
+                       "sequence_no":  5,
+                       "event_type":  "CLOSED",
+                       "from_status":  "PENDING_CONFIRMATION",
+                       "to_status":  "CLOSED",
+                       "occurred_at":  "2026-12-18T09:36:13.447Z",
+                       "note":  "NgÆ°á»i bÃ¡o xÃ¡c nháº­n hoáº¡t Äá»ng bÃ¬nh thÆ°á»ng",
+                       "actor_id":  "9b0d5679-4259-4527-938d-d2084df63d84",
+                       "actor_name":  "Session30 user",
+                       "assignee_id":  "1dce5801-a226-4fd9-819f-e162fa2b4772",
+                       "assignee_name":  "Session30 tech"
+                   }
+               ],
+    "assetCosts":  {
+                       "assetId":  "30000000-0000-0000-0000-000000000012",
+                       "totalCost":  100000.00,
+                       "items":  [
+                                     {
+                                         "id":  "3d78b319-5ee9-4c08-b08a-1beac708388f",
+                                         "ticket_id":  "a0a9f10a-d46c-4fc6-8842-b5359537aa7e",
+                                         "code":  "RAM30",
+                                         "name":  "RAM acceptance",
+                                         "quantity":  1,
+                                         "unit_price":  100000.00,
+                                         "line_total":  100000.00,
+                                         "occurred_at":  "2026-12-18T09:36:10.859Z",
+                                         "note":  "Replace PC-012 RAM"
+                                     }
+                                 ],
+                       "scope":  "ALL"
+                   },
+    "checks":  [
+                   {
+                       "name":  "Report PC-012 creates NEW ticket and marks asset REPORTED",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Assigned TECH starts internal repair",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Unassigned TECH cannot issue parts",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Insufficient stock leaves no partial changes",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Issue then replay subtracts exactly one RAM",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Replay creates exactly one movement replacement and request result",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Same key changed payload rejected without stock change",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Restore makes PC-012 ACTIVE pending reporter confirmation",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Only reporter closes repaired ticket",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Machine history retains replacement and 100000 cost after closing",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Complete ordered lifecycle history retained",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Closed ticket permits replay but refuses a new issue",
+                       "passed":  true
+                   }
+               ],
+    "passed":  12
+}
