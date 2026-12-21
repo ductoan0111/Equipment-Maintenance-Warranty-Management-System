@@ -1,5 +1,7 @@
 # Buổi 7 — ERD và thiết kế dữ liệu
 
+Phần mở rộng bảo trì định kỳ (buổi 31): [ERD kế hoạch, checklist và work order](Buoi_31_Ke_hoach_bao_tri.md#mô-hình-dữ-liệu-và-erd).
+
 Thiết kế lõi của hệ thống quản lý bảo trì, bảo hành thiết bị. Bốn bảng trong buổi này phục vụ phòng máy, thiết bị, người dùng và phiếu sự cố. SQL đối chiếu: `database/design/session7.sql`. Đây là bản thiết kế, chưa phải migration và chưa thay thế schema `practice` của buổi 6.
 
 ## Sơ đồ quan hệ
