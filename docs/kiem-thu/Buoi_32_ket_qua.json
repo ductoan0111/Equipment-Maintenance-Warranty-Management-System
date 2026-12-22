@@ -1,0 +1,129 @@
+﻿{
+    "executedAt":  "2026-12-22T07:56:32.8959340Z",
+    "passed":  14,
+    "workOrder":  {
+                      "id":  "15f37540-7f87-43e0-bcfd-b869f82977d5",
+                      "plan_id":  "8f69571b-414d-4add-ac37-29603245bb4e",
+                      "asset_id":  "30000000-0000-0000-0000-000000000012",
+                      "assignee_id":  "13ec382f-50a5-46a0-b9ca-c07aaf5434da",
+                      "scheduled_for":  "2026-12-18",
+                      "status":  "PENDING",
+                      "created_at":  "2026-12-22T07:55:44.095Z",
+                      "completed_at":  null,
+                      "version":  0,
+                      "checklist":  [
+                                        {
+                                            "id":  "2d2dd50a-129c-4559-8d92-d8f21536002e",
+                                            "work_order_id":  "15f37540-7f87-43e0-bcfd-b869f82977d5",
+                                            "position":  1,
+                                            "description":  "Clean fans",
+                                            "required":  true,
+                                            "completed":  false,
+                                            "completed_by":  null,
+                                            "completed_at":  null
+                                        },
+                                        {
+                                            "id":  "e797f635-b796-4858-a3d8-1d47bf631127",
+                                            "work_order_id":  "15f37540-7f87-43e0-bcfd-b869f82977d5",
+                                            "position":  2,
+                                            "description":  "Test RAM",
+                                            "required":  true,
+                                            "completed":  false,
+                                            "completed_by":  null,
+                                            "completed_at":  null
+                                        },
+                                        {
+                                            "id":  "1b9e9a6f-5657-4bd8-aa82-d234a9d2ddd7",
+                                            "work_order_id":  "15f37540-7f87-43e0-bcfd-b869f82977d5",
+                                            "position":  3,
+                                            "description":  "Check SSD",
+                                            "required":  false,
+                                            "completed":  false,
+                                            "completed_by":  null,
+                                            "completed_at":  null
+                                        }
+                                    ]
+                  },
+    "environment":  "isolated temporary database",
+    "firstRun":  {
+                     "skipped":  [
+
+                                 ],
+                     "asOf":  "2026-12-18",
+                     "createdCount":  1,
+                     "workOrderIds":  [
+                                          "15f37540-7f87-43e0-bcfd-b869f82977d5"
+                                      ],
+                     "advancedCount":  1
+                 },
+    "secondRun":  {
+                      "skipped":  [
+
+                                  ],
+                      "asOf":  "2026-12-18",
+                      "createdCount":  0,
+                      "workOrderIds":  [
+
+                                       ],
+                      "advancedCount":  0
+                  },
+    "checks":  [
+                   {
+                       "name":  "Two runs on same date create one work order",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Work order snapshots three checklist items",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Due date and version advance exactly once",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Future undated inactive plans remain unchanged",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Existing work order checklist independent of template edits",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Admin-only job and assigned-only work order access",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Concurrent jobs cannot create duplicate work orders",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Checklist failure rolls back order and schedule",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Retry succeeds after rollback",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Unique plan and scheduled date protects stale cursor",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Overdue plan creates one order and advances beyond run date",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Invalid assignee retains due plan for review",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Actual scheduler generates work order without manual HTTP request",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Repeated scheduler ticks do not duplicate work order",
+                       "passed":  true
+                   }
+               ],
+    "session":  32
+}

@@ -21,7 +21,7 @@ public class MaintenancePlanService {
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     public Map<String,Object> create(MaintenancePlanController.Create input) {
-        try { MaintenanceSchedule.next(input.nextDueDate(),input.intervalDays()); }
+        try { if(input.nextDueDate()!=null) MaintenanceSchedule.next(input.nextDueDate(),input.intervalDays()); }
         catch (IllegalArgumentException e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST,e.getMessage()); }
         if(db.queryForList("SELECT id FROM maintenance.assets WHERE id=? AND deleted_at IS NULL FOR SHARE",input.assetId()).isEmpty())
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy thiết bị.");
@@ -40,9 +40,10 @@ public class MaintenancePlanService {
         if(rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy kế hoạch.");
         var p=rows.getFirst();
         if(!admin()&&!actor().equals(p.get("assignee_id")))throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        var due=((java.sql.Date)p.get("next_due_date")).toLocalDate();
+        var date=(java.sql.Date)p.get("next_due_date");
+        var due=date==null?null:date.toLocalDate();
         p.put("next_due_date",due);
-        p.put("following_due_date",MaintenanceSchedule.next(due,((Number)p.get("interval_days")).intValue()));
+        p.put("following_due_date",due==null?null:MaintenanceSchedule.next(due,((Number)p.get("interval_days")).intValue()));
         p.put("checklist",db.queryForList("SELECT id,position,description,required FROM maintenance.checklist_items WHERE plan_id=? ORDER BY position",id));
         return p;
     }

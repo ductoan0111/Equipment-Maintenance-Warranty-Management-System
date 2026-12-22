@@ -1,5 +1,9 @@
 # Buổi 31 — Kế hoạch bảo trì định kỳ
 
+Cập nhật buổi 32: [job sinh phiếu và checklist thực thi](Buoi_32_Tac_vu_bao_tri.md).
+Kế hoạch hiện có thể để trống nextDueDate khi chưa lên lịch; các mô tả dưới đây
+ghi lại phạm vi đã bàn giao ở buổi 31.
+
 ## Phạm vi
 
 Theo dòng buổi 31 trong kế hoạch: thiết kế maintenance_plans, work_orders,
