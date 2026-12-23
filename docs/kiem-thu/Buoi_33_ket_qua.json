@@ -1,0 +1,115 @@
+﻿{
+    "workOrder":  {
+                      "id":  "63fa498c-8922-4808-8f66-ce25bd71adb7",
+                      "plan_id":  "bfd0f9b1-9a2b-4f03-bdec-d6839b6f1b23",
+                      "asset_id":  "30000000-0000-0000-0000-000000000012",
+                      "assignee_id":  "5e1a7956-8a1f-4279-ad40-d0a4e14f7385",
+                      "scheduled_for":  "2026-12-21",
+                      "status":  "COMPLETED",
+                      "created_at":  "2026-12-23T09:02:12.405Z",
+                      "completed_at":  "2026-12-23T09:02:15.045Z",
+                      "version":  5,
+                      "checklist":  [
+                                        {
+                                            "id":  "4aece6a3-f5e3-4c6b-a191-985d190d2adb",
+                                            "work_order_id":  "63fa498c-8922-4808-8f66-ce25bd71adb7",
+                                            "position":  1,
+                                            "description":  "Clean fans",
+                                            "required":  true,
+                                            "completed":  true,
+                                            "completed_by":  "5e1a7956-8a1f-4279-ad40-d0a4e14f7385",
+                                            "completed_at":  "2026-12-23T09:02:14.963Z"
+                                        },
+                                        {
+                                            "id":  "653ccea2-b1e4-485d-8af7-2c49c913591e",
+                                            "work_order_id":  "63fa498c-8922-4808-8f66-ce25bd71adb7",
+                                            "position":  2,
+                                            "description":  "Test RAM",
+                                            "required":  true,
+                                            "completed":  true,
+                                            "completed_by":  "5e1a7956-8a1f-4279-ad40-d0a4e14f7385",
+                                            "completed_at":  "2026-12-23T09:02:15.010Z"
+                                        },
+                                        {
+                                            "id":  "693b6ccd-a965-4137-a6d8-5452d33e3754",
+                                            "work_order_id":  "63fa498c-8922-4808-8f66-ce25bd71adb7",
+                                            "position":  3,
+                                            "description":  "Check SSD",
+                                            "required":  false,
+                                            "completed":  false,
+                                            "completed_by":  null,
+                                            "completed_at":  null
+                                        }
+                                    ]
+                  },
+    "passed":  16,
+    "executedAt":  "2026-12-23T09:02:25.2616586Z",
+    "environment":  "isolated temporary database",
+    "session":  33,
+    "checks":  [
+                   {
+                       "name":  "Weekly list includes asset and plan labels",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Exclusive upper week boundary",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Technician filter excludes other assignee",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "TECH cannot widen scope using assignee filter",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "TECH filter options restricted to self",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "API rejects incomplete mandatory checklist without changing state",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Unauthorized checklist and completion writes rejected",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Invalid payload or unrelated item leaves version unchanged",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Tick persists with actor timestamp and starts work",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Stale version cannot overwrite checklist",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Untick clears completion audit fields",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Completion allows unfinished optional item and persists timestamp",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Completed order cannot be modified or completed twice",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Date and pagination bounds validated",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Concurrent complete and untick cannot violate mandatory checklist",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Real browser TECH completes checklist and refresh retains SQL data",
+                       "passed":  true
+                   }
+               ]
+}

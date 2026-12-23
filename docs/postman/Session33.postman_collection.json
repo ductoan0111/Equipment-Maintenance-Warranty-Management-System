@@ -1,0 +1,595 @@
+{
+  "info": {
+    "name": "Equipment Maintenance - Buổi 33 Lịch và checklist",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Điền adminEmail/adminPassword/techEmail/techPassword và Run theo thứ tự. Tạo kế hoạch thật và gọi job xử lý tất cả kế hoạch đến hạn. Mẫu mới được tạo mỗi lần Run. Kiểm tra API từ chối hoàn tất thiếu mục bắt buộc; lưu checklist, hoàn tất và khóa sửa sau hoàn tất."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "techEmail",
+      "value": ""
+    },
+    {
+      "key": "techPassword",
+      "value": ""
+    },
+    {
+      "key": "assetCode",
+      "value": "PC-012"
+    },
+    {
+      "key": "asOf",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Đăng nhập ADMIN",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const d=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const p=Object.fromEntries(d.map(x=>[x.type,x.value]));pm.collectionVariables.set('asOf',p.year+'-'+p.month+'-'+p.day);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));if(pm.response.code!==200)pm.execution.setNextRequest(null);else{const d=pm.response.json();pm.collectionVariables.set('adminToken',d.accessToken);pm.collectionVariables.set('adminId',d.user.id);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Đăng nhập TECH",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{techEmail}}\",\n  \"password\": \"{{techPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));if(pm.response.code!==200)pm.execution.setNextRequest(null);else{const d=pm.response.json();pm.collectionVariables.set('techToken',d.accessToken);pm.collectionVariables.set('techId',d.user.id);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Tìm PC-012",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/assets?code={{assetCode}}&size=100",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));if(pm.response.code!==200)pm.execution.setNextRequest(null);else{const a=pm.response.json().items.find(x=>x.code===pm.variables.get('assetCode'));pm.test('Tìm thấy thiết bị',()=>pm.expect(a).to.exist);if(a)pm.collectionVariables.set('assetId',a.id);else pm.execution.setNextRequest(null);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 ADMIN tạo kế hoạch ba việc",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/maintenance-plans",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assetId\": \"{{assetId}}\",\n  \"name\": \"Bảo trì PC-012 thử buổi 33\",\n  \"intervalDays\": 30,\n  \"nextDueDate\": \"{{asOf}}\",\n  \"assigneeId\": \"{{techId}}\",\n  \"checklist\": [\n    {\n      \"description\": \"Vệ sinh quạt và khe thông gió\",\n      \"required\": true\n    },\n    {\n      \"description\": \"Kiểm tra RAM và khởi động máy\",\n      \"required\": true\n    },\n    {\n      \"description\": \"Kiểm tra sức khỏe và dung lượng SSD\",\n      \"required\": false\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201',()=>pm.response.to.have.status(201));if(pm.response.code===201)pm.collectionVariables.set('planId',pm.response.json().id);else pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 ADMIN chạy job lần 1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/maintenance-plans/jobs/run",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"asOf\": \"{{asOf}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));if(pm.response.code!==200)pm.execution.setNextRequest(null);else{}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Tìm phiếu theo tuần và TECH",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/work-orders?planId={{planId}}&weekStart={{asOf}}&assigneeId={{techId}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));if(pm.response.code!==200)pm.execution.setNextRequest(null);else{const d=pm.response.json();pm.test('Một phiếu',()=>pm.expect(d.items.length).eq(1));if(!d.items.length)pm.execution.setNextRequest(null);else pm.collectionVariables.set('workOrderId',d.items[0].id);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Đọc checklist và phiên bản",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/work-orders/{{workOrderId}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));if(pm.response.code!==200)pm.execution.setNextRequest(null);else{const d=pm.response.json();pm.collectionVariables.set('version',d.version);const required=d.checklist.filter(x=>x.required);pm.collectionVariables.set('item1',required[0].id);pm.collectionVariables.set('item2',required[1].id);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Thiếu mục bắt buộc bị từ chối",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/work-orders/{{workOrderId}}/complete",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"version\":{{version}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409',()=>pm.response.to.have.status(409));if(pm.response.code!==409)pm.execution.setNextRequest(null);else{}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Tick mục bắt buộc thứ nhất",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/work-orders/{{workOrderId}}/checklist/{{item1}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"completed\":true,\"version\":{{version}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204',()=>pm.response.to.have.status(204));if(pm.response.code!==204)pm.execution.setNextRequest(null);else{}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Tải lại xác nhận đã lưu",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/work-orders/{{workOrderId}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));if(pm.response.code!==200)pm.execution.setNextRequest(null);else{const d=pm.response.json();pm.collectionVariables.set('version',d.version);const required=d.checklist.filter(x=>x.required);pm.collectionVariables.set('item1',required[0].id);pm.collectionVariables.set('item2',required[1].id);pm.test('Mục một đã lưu',()=>pm.expect(required[0].completed).eq(true));}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Tick mục bắt buộc thứ hai",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/work-orders/{{workOrderId}}/checklist/{{item2}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"completed\":true,\"version\":{{version}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204',()=>pm.response.to.have.status(204));if(pm.response.code!==204)pm.execution.setNextRequest(null);else{}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Tải lại phiên bản",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/work-orders/{{workOrderId}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));if(pm.response.code!==200)pm.execution.setNextRequest(null);else{const d=pm.response.json();pm.collectionVariables.set('version',d.version);const required=d.checklist.filter(x=>x.required);pm.collectionVariables.set('item1',required[0].id);pm.collectionVariables.set('item2',required[1].id);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Hoàn tất bảo trì",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/work-orders/{{workOrderId}}/complete",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"version\":{{version}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204',()=>pm.response.to.have.status(204));if(pm.response.code!==204)pm.execution.setNextRequest(null);else{}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Xác nhận hoàn tất được lưu",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/work-orders/{{workOrderId}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));if(pm.response.code!==200)pm.execution.setNextRequest(null);else{const d=pm.response.json();pm.collectionVariables.set('version',d.version);const required=d.checklist.filter(x=>x.required);pm.collectionVariables.set('item1',required[0].id);pm.collectionVariables.set('item2',required[1].id);pm.test('Hoàn tất',()=>pm.expect(d.status).eq('COMPLETED'));pm.test('Có thời điểm hoàn tất',()=>pm.expect(d.completed_at).to.be.ok);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Không cho sửa phiếu đã hoàn tất",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/work-orders/{{workOrderId}}/checklist/{{item1}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"completed\":false,\"version\":{{version}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409',()=>pm.response.to.have.status(409));if(pm.response.code!==409)pm.execution.setNextRequest(null);else{}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

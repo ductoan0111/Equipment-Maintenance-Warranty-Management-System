@@ -4,6 +4,7 @@ import PasswordReset from './components/PasswordReset.vue'
 import CatalogPage from './CatalogPage.vue'
 import TicketPage from './components/TicketPage.vue'
 import PartsPage from './components/PartsPage.vue'
+import MaintenancePage from './components/MaintenancePage.vue'
 import TicketWork from './components/TicketWork.vue'
 import { login, logout, session } from './auth/session'
 const { user, notice, revision } = session
@@ -44,6 +45,7 @@ onBeforeUnmount(() => { request?.abort(); window.removeEventListener('hashchange
       <a href="#/tickets">Báo hỏng và phiếu của tôi</a>
       <a v-if="canManage" href="#/parts">Linh kiện và tồn kho</a><a v-if="canManage" href="#/manage">Chỉnh sửa thiết bị</a>
       <a v-if="canManage" href="#/work">{{user.role==='ADMIN'?'Phân công phiếu':'Phiếu được giao'}}</a>
+      <a v-if="canManage" href="#/maintenance">Lịch bảo trì</a>
       <span>{{ user.fullName }} · {{ user.role }}</span>
       <button @click="logout('Bạn đã đăng xuất.')">Đăng xuất</button>
     </nav>
@@ -63,9 +65,10 @@ onBeforeUnmount(() => { request?.abort(); window.removeEventListener('hashchange
       <p><a href="#/forgot-password">Quên mật khẩu?</a></p>
     </section>
   </main>
-  <main v-else-if="(route === '/manage' || route === '/work' || route === '/parts') && !canManage">
+  <main v-else-if="(route === '/manage' || route === '/work' || route === '/parts' || route === '/maintenance') && !canManage">
     <section class="panel denied" role="alert"><h1>Không đủ quyền truy cập</h1><p>Trang chỉnh sửa chỉ dành cho ADMIN và TECH.</p><a href="#/assets">Về danh mục</a></section>
   </main>
+  <MaintenancePage v-else-if="route === '/maintenance' && canManage" :key="revision" />
   <PartsPage v-else-if="route === '/parts' && canManage" :key="revision" /><TicketWork v-else-if="route === '/work' && canManage" :key="revision" />
   <TicketPage v-else-if="route === '/tickets'" :key="revision" />
   <CatalogPage v-else-if="route === '/assets' || route === '/manage'" :key="`${revision}-${route}`" :can-edit="route === '/manage' && canManage" />
