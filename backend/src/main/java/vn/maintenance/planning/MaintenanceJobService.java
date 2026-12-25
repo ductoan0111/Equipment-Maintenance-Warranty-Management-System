@@ -13,7 +13,8 @@ import org.springframework.http.HttpStatus;
 public class MaintenanceJobService {
     private final JdbcTemplate db;
     private final Clock clock;
-    public MaintenanceJobService(JdbcTemplate db,Clock clock){this.db=db;this.clock=clock;}
+    private final vn.maintenance.notification.NotificationQueue notifications;
+    public MaintenanceJobService(JdbcTemplate db,Clock clock,vn.maintenance.notification.NotificationQueue notifications){this.db=db;this.clock=clock;this.notifications=notifications;}
     public LocalDate today(){return LocalDate.now(clock.withZone(ZoneId.of("Asia/Ho_Chi_Minh")));}
     @Transactional
     public Map<String,Object> run(LocalDate asOf){
@@ -41,6 +42,7 @@ public class MaintenanceJobService {
             if(inserted==1){
                 for(var item:checklist)db.update("INSERT INTO maintenance.work_order_checklist_items(id,work_order_id,position,description,required) VALUES(?,?,?,?,?)",
                     UUID.randomUUID(),id,item.get("position"),item.get("description"),item.get("required"));
+                notifications.enqueue("work-order-assigned:"+id,(UUID)p.get("assignee_id"),"WORK_ORDER_ASSIGNED","Bạn có phiếu bảo trì mới",p.get("name")+". Ngày thực hiện: "+due+".","/maintenance");
                 created.add(id);
             }
             db.update("UPDATE maintenance.maintenance_plans SET next_due_date=?,version=version+1 WHERE id=?",next,plan);advanced++;

@@ -15,7 +15,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class TicketWorkflowService {
     private final JdbcTemplate db;
     private final Clock clock;
-    public TicketWorkflowService(JdbcTemplate db,Clock clock){this.db=db;this.clock=clock;}
+    private final vn.maintenance.notification.NotificationQueue notifications;
+    public TicketWorkflowService(JdbcTemplate db,Clock clock,vn.maintenance.notification.NotificationQueue notifications){this.db=db;this.clock=clock;this.notifications=notifications;}
     private UUID actor(){return UUID.fromString(SecurityContextHolder.getContext().getAuthentication().getName());}
     private boolean admin(){return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_ADMIN"));}
     private Map<String,Object> ticket(UUID id,boolean lock){
@@ -84,6 +85,7 @@ public class TicketWorkflowService {
         if(tech.equals(t.get("assignee_id")))throw new ResponseStatusException(HttpStatus.CONFLICT,"Phiếu đã được giao cho kỹ thuật viên này.");
         db.update("UPDATE maintenance.tickets SET assignee_id=?,version=version+1 WHERE id=?",tech,id);
         event(id,"ASSIGNED","NEW","NEW",tech,null,Timestamp.from(clock.instant()));
+        notifications.enqueue("ticket-assigned:"+id+":"+(version+1),tech,"TICKET_ASSIGNED","Bạn được phân công phiếu sửa chữa","Phiếu "+id+" đã được giao cho bạn.","/work");
     }
     @Transactional
     @PreAuthorize("hasRole('TECH')")

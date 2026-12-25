@@ -44,7 +44,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(a->a
                 .requestMatchers("/api/auth/register","/api/auth/login","/api/auth/password-reset/request","/api/auth/password-reset/confirm").permitAll()
                 .requestMatchers("/api/auth/me").authenticated()
-                .requestMatchers("/api/assets/**","/api/rooms","/api/tickets/**","/api/parts/**","/api/maintenance-plans/**","/api/work-orders/**").authenticated()
+                .requestMatchers("/api/assets/**","/api/rooms","/api/tickets/**","/api/parts/**","/api/maintenance-plans/**","/api/work-orders/**","/api/notifications/**").authenticated()
                 .requestMatchers("/error").permitAll()
                 .requestMatchers("/v3/api-docs/**", "/v3/api-docs.yaml", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .anyRequest().denyAll())

@@ -13,6 +13,7 @@ services:
       SPRING_MAIL_HOST: mailpit
       ATTACHMENT_ROOT: /data/uploads
       MAINTENANCE_JOB_ENABLED: ${MAINTENANCE_JOB_ENABLED:-true}
+      NOTIFICATION_WORKER_ENABLED: ${NOTIFICATION_WORKER_ENABLED:-true}
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
