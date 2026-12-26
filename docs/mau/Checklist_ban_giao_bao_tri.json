@@ -1,0 +1,9 @@
+{
+  "name": "Bảo trì và bàn giao máy tính",
+  "intervalDays": 30,
+  "checklist": [
+    {"description": "Vệ sinh quạt và khe thông gió; kiểm tra dây nguồn, kết nối", "required": true},
+    {"description": "Kiểm tra RAM, khởi động và chạy thử máy ổn định", "required": true},
+    {"description": "Kiểm tra sức khỏe và dung lượng SSD", "required": false}
+  ]
+}

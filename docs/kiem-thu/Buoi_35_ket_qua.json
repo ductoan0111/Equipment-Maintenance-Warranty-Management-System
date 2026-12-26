@@ -1,0 +1,236 @@
+﻿{
+    "checks":  [
+                   {
+                       "name":  "Handover template has two mandatory and one optional item",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Fake date reminder boundary D-4 D-3 D-2 and deduplication",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Reminder demo arrives for assigned TECH and correct due date",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Job before leap-day due date creates no order",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Leap-day work order once and next interval advances thirty days",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Undated and inactive plans remain without work orders",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Completed checklist demo with optional item left open",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "One asset history contains closed reported incident and completed job work order",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "History distinguishes source lifecycle and checklist snapshot",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "History applies ADMIN TECH reporter visibility before count and pagination",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Mixed work history paginates without duplicates",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "History validates paging missing assets and authentication",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Handover history preserves performed checklist independently of template edits",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Real browser shows both work types and completed checklist after refresh",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Overdue dates coalesce one period and advance beyond simulated run date",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "One-day cycle crosses year boundary correctly",
+                       "passed":  true
+                   }
+               ],
+    "environment":  "isolated temporary database",
+    "simulatedDueDate":  "2032-02-29",
+    "executedAt":  "2026-12-25T13:47:13.3811050Z",
+    "completedOrder":  {
+                           "id":  "84c6111b-ff19-463b-967e-9a5e1973670a",
+                           "plan_id":  "42539376-e769-478b-a299-47fc41de87d1",
+                           "asset_id":  "30000000-0000-0000-0000-000000000010",
+                           "assignee_id":  "52a62af0-34ea-4b5e-a703-13e385ee8c5d",
+                           "scheduled_for":  "2032-02-29",
+                           "status":  "COMPLETED",
+                           "created_at":  "2026-12-25T13:46:59.362Z",
+                           "completed_at":  "2026-12-25T13:47:01.607Z",
+                           "version":  3,
+                           "checklist":  [
+                                             {
+                                                 "id":  "aa20e68c-df7b-49e5-9284-c35b806ffc9d",
+                                                 "work_order_id":  "84c6111b-ff19-463b-967e-9a5e1973670a",
+                                                 "position":  1,
+                                                 "description":  "Vệ sinh quạt và khe thông gió; kiểm tra dây nguồn, kết nối",
+                                                 "required":  true,
+                                                 "completed":  true,
+                                                 "completed_by":  "52a62af0-34ea-4b5e-a703-13e385ee8c5d",
+                                                 "completed_at":  "2026-12-25T13:47:01.292Z"
+                                             },
+                                             {
+                                                 "id":  "1b6e60e5-d9e2-4b44-97a2-831df10f719f",
+                                                 "work_order_id":  "84c6111b-ff19-463b-967e-9a5e1973670a",
+                                                 "position":  2,
+                                                 "description":  "Kiểm tra RAM, khởi động và chạy thử máy ổn định",
+                                                 "required":  true,
+                                                 "completed":  true,
+                                                 "completed_by":  "52a62af0-34ea-4b5e-a703-13e385ee8c5d",
+                                                 "completed_at":  "2026-12-25T13:47:01.457Z"
+                                             },
+                                             {
+                                                 "id":  "7081631b-2d7c-4907-8815-e70eb64c1994",
+                                                 "work_order_id":  "84c6111b-ff19-463b-967e-9a5e1973670a",
+                                                 "position":  3,
+                                                 "description":  "Kiểm tra sức khỏe và dung lượng SSD",
+                                                 "required":  false,
+                                                 "completed":  false,
+                                                 "completed_by":  null,
+                                                 "completed_at":  null
+                                             }
+                                         ]
+                       },
+    "passed":  16,
+    "reminder":  {
+                     "unreadCount":  1,
+                     "items":  [
+                                   {
+                                       "id":  "dceceae2-5c1c-461a-ad28-1cba5f4497fd",
+                                       "kind":  "PLAN_DUE",
+                                       "title":  "Kế hoạch bảo trì sắp đến hạn",
+                                       "message":  "PC-010 — Session35 handover. Ngày đến hạn: 2032-02-29.",
+                                       "target_path":  "/maintenance",
+                                       "created_at":  "2026-12-25T13:46:59.036Z",
+                                       "read_at":  null
+                                   }
+                               ],
+                     "page":  0,
+                     "totalPages":  1,
+                     "totalElements":  1
+                 },
+    "session":  35,
+    "history":  {
+                    "scope":  "ALL",
+                    "items":  [
+                                  {
+                                      "kind":  "INCIDENT",
+                                      "id":  "23629552-880f-4e20-900c-7c2f81cbb99e",
+                                      "title":  "Session35 reported incident",
+                                      "status":  "CLOSED",
+                                      "occurred_at":  "2026-12-25T13:47:01.731Z",
+                                      "scheduled_for":  null,
+                                      "completed_at":  "2026-12-25T13:47:02.347Z",
+                                      "assignee_id":  "52a62af0-34ea-4b5e-a703-13e385ee8c5d",
+                                      "assignee_name":  "Session35 tech",
+                                      "reporter_name":  "Session35 user",
+                                      "resolution":  "Checked connections and restored normal operation",
+                                      "plan_id":  null,
+                                      "version":  4,
+                                      "events":  [
+                                                     {
+                                                         "sequence_no":  1,
+                                                         "event_type":  "CREATED",
+                                                         "from_status":  null,
+                                                         "to_status":  "NEW",
+                                                         "occurred_at":  "2026-12-25T13:47:01.731Z",
+                                                         "note":  null
+                                                     },
+                                                     {
+                                                         "sequence_no":  2,
+                                                         "event_type":  "ASSIGNED",
+                                                         "from_status":  "NEW",
+                                                         "to_status":  "NEW",
+                                                         "occurred_at":  "2026-12-25T13:47:02.084Z",
+                                                         "note":  null
+                                                     },
+                                                     {
+                                                         "sequence_no":  3,
+                                                         "event_type":  "STARTED",
+                                                         "from_status":  "NEW",
+                                                         "to_status":  "IN_PROGRESS",
+                                                         "occurred_at":  "2026-12-25T13:47:02.202Z",
+                                                         "note":  null
+                                                     },
+                                                     {
+                                                         "sequence_no":  4,
+                                                         "event_type":  "RESTORED",
+                                                         "from_status":  "IN_PROGRESS",
+                                                         "to_status":  "PENDING_CONFIRMATION",
+                                                         "occurred_at":  "2026-12-25T13:47:02.267Z",
+                                                         "note":  "Checked connections and restored normal operation"
+                                                     },
+                                                     {
+                                                         "sequence_no":  5,
+                                                         "event_type":  "CLOSED",
+                                                         "from_status":  "PENDING_CONFIRMATION",
+                                                         "to_status":  "CLOSED",
+                                                         "occurred_at":  "2026-12-25T13:47:02.347Z",
+                                                         "note":  "Người báo xác nhận hoạt động bình thường"
+                                                     }
+                                                 ]
+                                  },
+                                  {
+                                      "kind":  "PREVENTIVE",
+                                      "id":  "84c6111b-ff19-463b-967e-9a5e1973670a",
+                                      "title":  "Session35 handover",
+                                      "status":  "COMPLETED",
+                                      "occurred_at":  "2026-12-25T13:46:59.362Z",
+                                      "scheduled_for":  "2032-02-29",
+                                      "completed_at":  "2026-12-25T13:47:01.607Z",
+                                      "assignee_id":  "52a62af0-34ea-4b5e-a703-13e385ee8c5d",
+                                      "assignee_name":  "Session35 tech",
+                                      "reporter_name":  null,
+                                      "resolution":  null,
+                                      "plan_id":  "42539376-e769-478b-a299-47fc41de87d1",
+                                      "version":  3,
+                                      "checklist":  [
+                                                        {
+                                                            "position":  1,
+                                                            "description":  "Vệ sinh quạt và khe thông gió; kiểm tra dây nguồn, kết nối",
+                                                            "required":  true,
+                                                            "completed":  true,
+                                                            "completed_at":  "2026-12-25T13:47:01.292Z"
+                                                        },
+                                                        {
+                                                            "position":  2,
+                                                            "description":  "Kiểm tra RAM, khởi động và chạy thử máy ổn định",
+                                                            "required":  true,
+                                                            "completed":  true,
+                                                            "completed_at":  "2026-12-25T13:47:01.457Z"
+                                                        },
+                                                        {
+                                                            "position":  3,
+                                                            "description":  "Kiểm tra sức khỏe và dung lượng SSD",
+                                                            "required":  false,
+                                                            "completed":  false,
+                                                            "completed_at":  null
+                                                        }
+                                                    ]
+                                  }
+                              ],
+                    "page":  0,
+                    "totalPages":  1,
+                    "totalElements":  2
+                }
+}
